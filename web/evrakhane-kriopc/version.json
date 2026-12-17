@@ -1,9 +1,9 @@
 {
-    "version":  "0.9.0",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.0.exe",
-    "sha256":  "17764B94DC727FDFE56310EDBF41FE7F126A25F0558ADEA14860A2B8308C0980",
-    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.0.zip",
-    "patchSha256":  "EF9E200238521BA041E54432A08B1E739C8CD94911D608CFEA2E63B967862C82",
-    "releaseNotes":  "Masaüstü gelmeden otomatik geri yükleme, başlangıçta sistem tepsisinde garanti görünüm (--install-tray), vektörel Ayarlar simgesi ve sadeleştirilmiş üst çubuk eklendi.",
-    "publishedAt":  "2026-12-17"
+  "version": "0.9.1",
+  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.1.exe",
+  "sha256": "5244215c28dc7901c837a24938a2f498c80fab5518d3595725e60c7c3f5cc36a",
+  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.1.zip",
+  "patchSha256": "f1e0ba03d10bb2a565791f86fcb904c2009cc5f805856c0943893ff2b729d139",
+  "releaseNotes": "Kurulumda isteğe bağlı masaüstü kısayolu eklendi. KrioPC artık Denetim Masası veya üçüncü parti kaldırıcılarla kaldırılamaz; yalnızca kendi kurulum dosyası ve yönetici parolası ile kaldırılabilir.",
+  "publishedAt": "2026-12-17T20:32:21Z"
 }

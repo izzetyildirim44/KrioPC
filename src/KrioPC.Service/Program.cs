@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using KrioPC.Core.Models;
 using KrioPC.Core.Network;
+using KrioPC.Core.Security;
 using KrioPC.Core.Services;
 
 namespace KrioPC.Service;
@@ -31,6 +32,7 @@ internal static class Program
             "--install-agent" => InstallAgentTask(),
             "--uninstall-agent" => UninstallTask(AgentTaskName, "KrioPC yerel ağ ajanı görevi kaldırıldı."),
             "--uninstall-all" => UninstallAll(),
+            "--verify-password" => VerifyAdminPassword(args.Length > 1 ? args[1] : string.Empty),
             "--agent" => await RunLanAgentAsync(),
             "--restore" => RunRestore(),
             "--auto-refreeze" => await RunAutoRefreezeAsync(),
@@ -198,6 +200,27 @@ internal static class Program
         RunCommand("netsh.exe", $"advfirewall firewall add rule name=\"KrioPC Ağ Keşfi (UDP)\" dir=in action=allow protocol=UDP localport={NetworkDefaults.DiscoveryUdpPort}");
 
         return InstallTask(AgentTaskName, "--agent", "KrioPC yerel ağ ajanı başlangıç görevi ve güvenlik duvarı kuralları kuruldu.");
+    }
+
+    private static int VerifyAdminPassword(string enteredPassword)
+    {
+        try
+        {
+            var settingsService = new SettingsService();
+            KrioSettings settings = settingsService.Load();
+            if (!settings.HasPassword)
+                return 0; // İlk kurulum henüz yapılmadıysa kaldırmaya izin ver
+
+            bool ok = PasswordHasher.Verify(
+                enteredPassword,
+                settings.PasswordHash ?? string.Empty,
+                settings.PasswordSalt ?? string.Empty);
+            return ok ? 0 : 2;
+        }
+        catch
+        {
+            return 2;
+        }
     }
 
     private static int UninstallAll()
