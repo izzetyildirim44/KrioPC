@@ -27,7 +27,16 @@ public sealed class MaintenanceServiceTests : IDisposable
     public async Task ScheduleOneTimeThaw_AyarlardaOtomatikDondurmaIsaretiniKoymali()
     {
         string settingsPath = Path.Combine(_tempDir, "settings.json");
+        string dummyFolder = Path.Combine(_tempDir, "Protected");
+        Directory.CreateDirectory(dummyFolder);
+        File.WriteAllText(Path.Combine(dummyFolder, "ornek.txt"), "test");
+
         var settingsService = new SettingsService(settingsPath);
+        settingsService.Save(new KrioSettings
+        {
+            SmartShieldProtectedFolders = [dummyFolder]
+        });
+
         var shield = new SmartShieldEngine(settingsService, Path.Combine(_tempDir, "Baseline"));
         await shield.EnableFilterAsync();
 
