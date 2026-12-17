@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using KrioPC.App.Services;
 using KrioPC.App.Views;
+using KrioPC.Core.Localization;
 using KrioPC.Core.Models;
 using KrioPC.Core.Network;
 using KrioPC.Core.Services;
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
     private bool _isExplicitExit;
     private bool _hasShownTrayBalloon;
     private bool _isUnlockPromptOpen;
+    private bool _initializingLanguage = true;
 
     public MainWindow(IProtectionEngine engine, SettingsService settingsService, bool startMinimized = false)
     {
@@ -43,6 +45,7 @@ public partial class MainWindow : Window
         _lanConsoleClient = new LanConsoleClient();
         LanAgentsListBox.ItemsSource = _lanAgents;
 
+        InitializeLanguageSelector();
         InitializeLanSettings();
         InitializeMaintenanceAndUsbUi();
 
@@ -78,9 +81,8 @@ public partial class MainWindow : Window
             if (!_hasShownTrayBalloon)
             {
                 _hasShownTrayBalloon = true;
-                _trayIconService.ShowBalloon(
-                    "KrioPC Arka Planda Çalışıyor",
-                    "Yönetim panelini tekrar açmak için Ctrl+Alt+Shift+K tuşlarına basın veya tepsi simgesine çift tıklayın.");
+                var loc = LocalizationService.Instance;
+                _trayIconService.ShowBalloon(loc["TrayBalloonTitle"], loc["TrayBalloonBody"]);
             }
             return;
         }
@@ -150,18 +152,19 @@ public partial class MainWindow : Window
 
     private void BindOverview(ProtectionOverview overview)
     {
+        var loc = LocalizationService.Instance;
         EngineModeBadgeText.Text = overview.EngineMode;
-        WindowsInfoText.Text = $"İşletim Sistemi: {overview.WindowsCaption}";
-        OverallStatusTitle.Text = overview.OverallStatusText;
+        WindowsInfoText.Text = loc.Format("OsLabel", overview.WindowsCaption);
 
         if (overview.IsUwfEngine && !overview.IsUwfInstalled)
         {
+            OverallStatusTitle.Text = loc["StatusUwfNotInstalled"];
             StatusIndicatorDot.Fill = (Brush)FindResource("WarningBrush");
-            OverallStatusSubtitle.Text = "Windows Unified Write Filter (UWF) özelliği henüz etkin değil. Sağdaki düğme ile tek tıkla etkinleştirebilirsiniz.";
+            OverallStatusSubtitle.Text = loc["SubUwfNotInstalled"];
             EnableUwfFeatureButton.Visibility = Visibility.Visible;
             OneTimeThawButton.Visibility = Visibility.Collapsed;
             ToggleFilterButton.Visibility = Visibility.Collapsed;
-            _trayIconService.UpdateState(TrayVisualState.PendingOrWarning, "KrioPC — UWF kurulumu bekleniyor");
+            _trayIconService.UpdateState(TrayVisualState.PendingOrWarning, $"KrioPC — {loc["StatusUwfNotInstalled"]}");
         }
         else
         {
@@ -170,33 +173,31 @@ public partial class MainWindow : Window
 
             if (overview.IsFilterEnabledNextBoot)
             {
+                OverallStatusTitle.Text = overview.IsFilterEnabledCurrent ? loc["StatusProtected"] : loc["StatusPendingProtect"];
                 StatusIndicatorDot.Fill = (Brush)FindResource("SuccessBrush");
-                OverallStatusSubtitle.Text = overview.IsFilterEnabledCurrent
-                    ? "Koruma aktif. Korumalı sürücülerdeki değişiklikler bilgisayar yeniden başlatıldığında sıfırlanır."
-                    : "Koruma etkinleştirildi; bilgisayar yeniden başlatıldığında aktif olacaktır.";
+                OverallStatusSubtitle.Text = overview.IsFilterEnabledCurrent ? loc["SubProtected"] : loc["SubPendingProtect"];
                 OneTimeThawButton.Visibility = Visibility.Visible;
-                ToggleFilterButton.Content = "Korumayı Devre Dışı Bırak (Çöz)";
+                ToggleFilterButton.Content = loc["BtnDisableProtection"];
                 ToggleFilterButton.Style = (Style)FindResource("DangerButton");
 
                 TrayVisualState trayState = overview.IsRestartRequired
                     ? TrayVisualState.PendingOrWarning
                     : TrayVisualState.Protected;
-                _trayIconService.UpdateState(trayState, $"KrioPC — {overview.OverallStatusText}");
+                _trayIconService.UpdateState(trayState, $"KrioPC — {OverallStatusTitle.Text}");
             }
             else
             {
+                OverallStatusTitle.Text = overview.IsFilterEnabledCurrent ? loc["StatusPendingUnprotect"] : loc["StatusUnprotected"];
                 StatusIndicatorDot.Fill = (Brush)FindResource("DangerBrush");
-                OverallStatusSubtitle.Text = overview.IsFilterEnabledCurrent
-                    ? "Koruma kapatılmak üzere işaretlendi; yeniden başlatma sonrasında sistem çözülecektir."
-                    : "Koruma pasif. Program kurulumu ve güncellemeler kalıcı olarak kaydedilir.";
+                OverallStatusSubtitle.Text = overview.IsFilterEnabledCurrent ? loc["SubPendingUnprotect"] : loc["SubUnprotected"];
                 OneTimeThawButton.Visibility = Visibility.Collapsed;
-                ToggleFilterButton.Content = "Korumayı Etkinleştir (Dondur)";
+                ToggleFilterButton.Content = loc["BtnEnableProtection"];
                 ToggleFilterButton.Style = (Style)FindResource("SuccessButton");
 
                 TrayVisualState trayState = overview.IsRestartRequired
                     ? TrayVisualState.PendingOrWarning
                     : TrayVisualState.Unprotected;
-                _trayIconService.UpdateState(trayState, $"KrioPC — {overview.OverallStatusText}");
+                _trayIconService.UpdateState(trayState, $"KrioPC — {OverallStatusTitle.Text}");
             }
         }
 
@@ -386,6 +387,48 @@ public partial class MainWindow : Window
         }
     }
 
+    private void InitializeLanguageSelector()
+    {
+        LanguageComboBox.ItemsSource = LocalizationService.SupportedLanguages;
+        LanguageComboBox.SelectedValue = LocalizationService.Instance.CurrentLanguage;
+        _initializingLanguage = false;
+        RefreshDynamicLocalizedTexts();
+    }
+
+    private void LanguageComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_initializingLanguage || LanguageComboBox.SelectedValue is not string code)
+            return;
+
+        LocalizationService.Instance.SetLanguage(code);
+        KrioSettings settings = _settingsService.Load();
+        settings.LanguageCode = code;
+        _settingsService.Save(settings);
+
+        _trayIconService.RefreshLocalization();
+        RefreshDynamicLocalizedTexts();
+    }
+
+    private void RefreshDynamicLocalizedTexts()
+    {
+        var loc = LocalizationService.Instance;
+        if (_currentOverview is not null)
+            BindOverview(_currentOverview);
+
+        RefreshUsbUi();
+
+        if (_lanAgentServer is { IsRunning: true })
+        {
+            ToggleLanAgentButton.Content = loc["BtnStopAgent"];
+            LanAgentStatusText.Text = loc.Format("LanAgentRunning", _lanAgentServer.HttpPort);
+        }
+        else
+        {
+            ToggleLanAgentButton.Content = loc["BtnStartAgent"];
+            LanAgentStatusText.Text = loc["LanAgentStopped"];
+        }
+    }
+
     private void InitializeLanSettings()
     {
         KrioSettings settings = _settingsService.Load();
@@ -418,9 +461,9 @@ public partial class MainWindow : Window
         _lanAgentServer.LogMessage += msg => Dispatcher.Invoke(() => FooterStatusText.Text = msg);
         _lanAgentServer.Start();
 
-        ToggleLanAgentButton.Content = "Ajanı Durdur";
+        ToggleLanAgentButton.Content = LocalizationService.Instance["BtnStopAgent"];
         ToggleLanAgentButton.Style = (Style)FindResource("DangerButton");
-        LanAgentStatusText.Text = $"Yerel ağ ajanı çalışıyor (Port: {port}).";
+        LanAgentStatusText.Text = LocalizationService.Instance.Format("LanAgentRunning", port);
     }
 
     private async Task StopLocalLanAgentAsync()
@@ -431,9 +474,9 @@ public partial class MainWindow : Window
             _lanAgentServer = null;
         }
 
-        ToggleLanAgentButton.Content = "Ajanı Başlat";
+        ToggleLanAgentButton.Content = LocalizationService.Instance["BtnStartAgent"];
         ToggleLanAgentButton.Style = (Style)FindResource("PrimaryButton");
-        LanAgentStatusText.Text = "Yerel ağ ajanı kapalı.";
+        LanAgentStatusText.Text = LocalizationService.Instance["LanAgentStopped"];
     }
 
     private void SaveLanSecretButton_Click(object sender, RoutedEventArgs e)
@@ -609,11 +652,10 @@ public partial class MainWindow : Window
 
     private void RefreshUsbUi()
     {
+        var loc = LocalizationService.Instance;
         bool isLocked = _usbStorageService.IsUsbStorageLocked();
-        UsbStatusTitle.Text = isLocked
-            ? "USB Bellek Erişimi: Kilitli (Engelli)"
-            : "USB Bellek Erişimi: Açık";
-        ToggleUsbLockButton.Content = isLocked ? "USB Kilidini Aç" : "USB Bellekleri Kilitle";
+        UsbStatusTitle.Text = isLocked ? loc["UsbStatusLocked"] : loc["UsbStatusOpen"];
+        ToggleUsbLockButton.Content = isLocked ? loc["BtnUnlockUsb"] : loc["BtnLockUsb"];
         ToggleUsbLockButton.Style = (Style)FindResource(isLocked ? "SuccessButton" : "DangerButton");
     }
 

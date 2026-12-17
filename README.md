@@ -9,15 +9,16 @@ KrioPC, kurulduğu bilgisayarın Windows sürümünü otomatik olarak algılar v
 1. **UWF Tam Disk Koruması** *(Windows 10/11 Education, Pro Education, Enterprise, LTSC)*: Microsoft imzalı yerleşik *Unified Write Filter* çekirdek sürücüsünü yönetir. Seçilen sürücülerde (`C:`, `D:` vb.) yapılan tüm değişiklikler yeniden başlatma sonrasında saniyeler içinde sıfırlanır.
 2. **Akıllı Kalkan Motoru** *(Windows 10/11 Home ve standart Pro)*: Hafif başlangıç servisi (`KrioPC.Service`) aracılığıyla sistem açılışında korunan klasörleri ve çalışma alanlarını temiz referans görüntüsüne (baseline) geri döndürür.
 
-## Temel Özellikler (v0.4)
+## Temel Özellikler (v0.5)
 
+* **20 Avrupa Dili Desteği (Canlı Dil Değiştirme):** Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça, Ukraynaca, Çekçe, Macarca, Rumence, İsveççe, Yunanca, Bulgarca, Danca, Fince ve Norveççe. İlk açılışta Windows dilini otomatik algılar; üst menüden yeniden başlatmadan anında değiştirilebilir.
 * **Tek Seferlik Çözme:** Yeni program kurmak için sistemi tek seferliğine çözer; işiniz bitip yeniden başlattığınızda koruma kendiliğinden tekrar devreye girer.
 * **Zamanlı Güncelleme ve Bakım Takvimi:** Belirlediğiniz gün ve saatte (örneğin her cuma `17:00 - 18:00`) bilgisayar otomatik çözülür, güncellemeleri alır ve süre bitiminde yeniden donar.
 * **USB Bellek Kilidi (Yerel ve Toplu):** Sınav günlerinde veya güvenlik amaçlı olarak USB bellek erişimini tek tıkla kilitleyip açabilme (klavye ve fare etkilenmez).
 * **Sınıf Yönetimi (LAN Öğretmen Konsolu):** Öğretmen bilgisayarından yerel ağdaki tüm KrioPC istemcilerini UDP keşfi ile otomatik bulma ve topluca **Dondur / Çöz / USB Kilitle / USB Aç / Yeniden Başlat** komutları gönderme.
 * **HMAC-SHA256 Ağ Güvenliği:** Tüm uzaktan komutlar ortak *Ağ Güvenlik Anahtarı* ve zaman damgası (`±120 sn`) ile imzalanır.
 * **Sistem Tepsisi ve Kısayol Tuşu:** Pencere kapatıldığında sistem tepsisinde çalışır; durum rengine göre simge günceller ve **`Ctrl+Alt+Shift+K`** ile parola doğrulamalı olarak açılır.
-* **Türkçe Kurulum Sihirbazı (`KrioPC_Kurulum_v0.4.0.exe`):** Inno Setup 6 ile tek tıkla "İleri → İleri → Kur" kurulum paketi.
+* **Çoklu Dil Kurulum Sihirbazı (`KrioPC_Kurulum_v0.5.0.exe`):** Inno Setup 6 ile 21 Avrupa dilinde "İleri → İleri → Kur" kurulum paketi.
 
 ## Proje Yapısı
 

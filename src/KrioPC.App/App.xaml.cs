@@ -1,5 +1,6 @@
 using System.Windows;
 using KrioPC.App.Views;
+using KrioPC.Core.Localization;
 using KrioPC.Core.Services;
 using Application = System.Windows.Application;
 
@@ -15,6 +16,7 @@ public partial class App : Application
 
         var settingsService = new SettingsService();
         var settings = settingsService.Load();
+        LocalizationService.Instance.SetLanguage(settings.LanguageCode);
 
         if (!startMinimized || !settings.HasPassword)
         {

@@ -1,12 +1,13 @@
 <Window x:Class="KrioPC.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="KrioPC — Sistem Koruma Yönetimi"
+        xmlns:loc="clr-namespace:KrioPC.Core.Localization;assembly=KrioPC.Core"
+        Title="{Binding [AppTitle], Source={x:Static loc:LocalizationService.Instance}}"
         Icon="Assets/kriopc.ico"
-        Width="920"
-        Height="660"
-        MinWidth="820"
-        MinHeight="580"
+        Width="960"
+        Height="680"
+        MinWidth="860"
+        MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgDarkBrush}"
         Foreground="{StaticResource TextPrimaryBrush}"
@@ -32,27 +33,34 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="KrioPC" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                     <Border Background="#1E3A5F" CornerRadius="6" Padding="8,2" Margin="10,4,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="v0.4" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="v0.5" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                     </Border>
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="8,4,0,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="EngineModeBadgeText" Text="Motor algılanıyor..." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock x:Name="EngineModeBadgeText" Text="..." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                     </Border>
                 </StackPanel>
                 <TextBlock x:Name="WindowsInfoText"
-                           Text="İşletim sistemi bilgisi yükleniyor..."
                            FontSize="12"
                            Foreground="{StaticResource TextSecondaryBrush}"
                            Margin="0,2,0,0" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <ComboBox x:Name="LanguageComboBox"
+                          Width="126"
+                          Padding="8,7"
+                          Margin="0,0,10,0"
+                          VerticalAlignment="Center"
+                          DisplayMemberPath="NativeName"
+                          SelectedValuePath="Code"
+                          SelectionChanged="LanguageComboBox_SelectionChanged" />
                 <Button x:Name="RefreshButton"
-                        Content="Yenile"
+                        Content="{Binding [HeaderRefresh], Source={x:Static loc:LocalizationService.Instance}}"
                         Style="{StaticResource SecondaryButton}"
                         Margin="0,0,10,0"
                         Click="RefreshButton_Click" />
                 <Button x:Name="ChangePasswordButton"
-                        Content="Parola Değiştir"
+                        Content="{Binding [HeaderChangePassword], Source={x:Static loc:LocalizationService.Instance}}"
                         Style="{StaticResource SecondaryButton}"
                         Click="ChangePasswordButton_Click" />
             </StackPanel>
@@ -82,11 +90,9 @@
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock x:Name="OverallStatusTitle"
-                               Text="Sistem durumu denetleniyor..."
                                FontSize="18"
                                FontWeight="SemiBold" />
                     <TextBlock x:Name="OverallStatusSubtitle"
-                               Text="Unified Write Filter (UWF) durumu okunuyor."
                                FontSize="13"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                Margin="0,3,0,0" />
@@ -94,19 +100,17 @@
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="EnableUwfFeatureButton"
-                            Content="UWF Özelliğini Etkinleştir"
+                            Content="{Binding [BtnEnableUwf], Source={x:Static loc:LocalizationService.Instance}}"
                             Style="{StaticResource PrimaryButton}"
                             Visibility="Collapsed"
                             Click="EnableUwfFeatureButton_Click" />
                     <Button x:Name="OneTimeThawButton"
-                            Content="Tek Seferlik Çöz"
+                            Content="{Binding [BtnOneTimeThaw], Source={x:Static loc:LocalizationService.Instance}}"
                             Style="{StaticResource SecondaryButton}"
                             Margin="0,0,8,0"
                             Visibility="Collapsed"
-                            ToolTip="Sistemi bir kez çözer; işiniz bitip yeniden başlattığınızda koruma kendiliğinden tekrar açılır."
                             Click="OneTimeThawButton_Click" />
                     <Button x:Name="ToggleFilterButton"
-                            Content="Korumayı Etkinleştir"
                             Style="{StaticResource SuccessButton}"
                             Visibility="Collapsed"
                             Click="ToggleFilterButton_Click" />
@@ -130,14 +134,14 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Text="Bekleyen koruma değişiklikleri var. Ayarların geçerli olması için bilgisayarı yeniden başlatmanız gerekiyor."
+                <TextBlock Text="{Binding [RestartBannerText], Source={x:Static loc:LocalizationService.Instance}}"
                            VerticalAlignment="Center"
                            Foreground="#FEF3C7"
                            FontWeight="SemiBold"
                            TextWrapping="Wrap" />
 
                 <Button Grid.Column="1"
-                        Content="Şimdi Yeniden Başlat"
+                        Content="{Binding [BtnRestartNow], Source={x:Static loc:LocalizationService.Instance}}"
                         Style="{StaticResource DangerButton}"
                         Margin="12,0,0,0"
                         Click="RestartButton_Click" />
@@ -150,8 +154,8 @@
                 <Style TargetType="TabItem">
                     <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
                     <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="FontSize" Value="14" />
-                    <Setter Property="Padding" Value="16,8" />
+                    <Setter Property="FontSize" Value="13.5" />
+                    <Setter Property="Padding" Value="14,8" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="TabItem">
@@ -177,7 +181,7 @@
             </TabControl.Resources>
 
             <!-- Sekme 1: Sürücüler -->
-            <TabItem Header="Korunacak Sürücüler">
+            <TabItem Header="{Binding [TabDrives], Source={x:Static loc:LocalizationService.Instance}}">
                 <Border Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}"
                         BorderThickness="1"
@@ -190,7 +194,7 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Text="Koruma altına almak istediğiniz yerel disk sürücülerini seçin. Korunan sürücülerde yapılan değişiklikler yeniden başlatma sonrasında sıfırlanır."
+                        <TextBlock Text="{Binding [DrivesDescription], Source={x:Static loc:LocalizationService.Instance}}"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,12" />
@@ -241,12 +245,12 @@
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Button Content="Korumaya Al"
+                                                    <Button Content="{Binding [BtnProtectDrive], Source={x:Static loc:LocalizationService.Instance}}"
                                                             Style="{StaticResource SuccessButton}"
                                                             Margin="0,0,8,0"
                                                             Tag="{Binding DriveLetter}"
                                                             Click="ProtectDriveButton_Click" />
-                                                    <Button Content="Korumayı Kaldır"
+                                                    <Button Content="{Binding [BtnUnprotectDrive], Source={x:Static loc:LocalizationService.Instance}}"
                                                             Style="{StaticResource SecondaryButton}"
                                                             Tag="{Binding DriveLetter}"
                                                             Click="UnprotectDriveButton_Click" />
@@ -262,7 +266,7 @@
             </TabItem>
 
             <!-- Sekme 2: İstisnalar -->
-            <TabItem Header="Hariç Tutulan Klasörler">
+            <TabItem Header="{Binding [TabExclusions], Source={x:Static loc:LocalizationService.Instance}}">
                 <Border Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}"
                         BorderThickness="1"
@@ -276,7 +280,7 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Text="Sistem donmuş durumdayken bile verilerin kalıcı olmasını istediğiniz klasör veya dosya yollarını ekleyin."
+                        <TextBlock Text="{Binding [ExclusionsDescription], Source={x:Static loc:LocalizationService.Instance}}"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,12" />
@@ -288,16 +292,14 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <TextBox x:Name="ExclusionPathTextBox"
-                                     VerticalContentAlignment="Center"
-                                     ToolTip="Örnek: C:\OgrenciBelgeleri" />
+                            <TextBox x:Name="ExclusionPathTextBox" VerticalContentAlignment="Center" />
                             <Button Grid.Column="1"
-                                    Content="Klasör Seç..."
+                                    Content="{Binding [BtnBrowseFolder], Source={x:Static loc:LocalizationService.Instance}}"
                                     Style="{StaticResource SecondaryButton}"
                                     Margin="8,0,8,0"
                                     Click="BrowseExclusionButton_Click" />
                             <Button Grid.Column="2"
-                                    Content="İstisna Ekle"
+                                    Content="{Binding [BtnAddExclusion], Source={x:Static loc:LocalizationService.Instance}}"
                                     Style="{StaticResource PrimaryButton}"
                                     Click="AddExclusionButton_Click" />
                         </Grid>
@@ -317,7 +319,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding FullPath}" VerticalAlignment="Center" FontSize="13" />
                                         <Button Grid.Column="1"
-                                                Content="Kaldır"
+                                                Content="{Binding [BtnRemove], Source={x:Static loc:LocalizationService.Instance}}"
                                                 Style="{StaticResource DangerButton}"
                                                 Padding="12,4"
                                                 Margin="12,0,0,0"
@@ -332,7 +334,7 @@
             </TabItem>
 
             <!-- Sekme 3: Önbellek (Overlay) Ayarları -->
-            <TabItem Header="Önbellek (Overlay) Ayarları">
+            <TabItem Header="{Binding [TabOverlay], Source={x:Static loc:LocalizationService.Instance}}">
                 <Border Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}"
                         BorderThickness="1"
@@ -340,9 +342,8 @@
                         Padding="20"
                         Margin="0,10,0,0">
                     <StackPanel>
-                        <TextBlock Text="Yazma Önbelleği Durumu" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding [OverlayStatusTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="16" FontWeight="SemiBold" />
                         <TextBlock x:Name="OverlaySummaryText"
-                                   Text="0 MB / 1024 MB kullanılıyor (RAM)"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    Margin="0,4,0,8" />
                         <ProgressBar x:Name="OverlayProgressBar"
@@ -355,7 +356,7 @@
                                      BorderThickness="0"
                                      Margin="0,0,0,22" />
 
-                        <TextBlock Text="Önbellek Yapılandırması" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <TextBlock Text="{Binding [OverlayConfigTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="200" />
@@ -364,7 +365,7 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                                <TextBlock Text="Önbellek Türü" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <TextBlock Text="{Binding [OverlayTypeLabel], Source={x:Static loc:LocalizationService.Instance}}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
                                 <ComboBox x:Name="OverlayTypeComboBox" Padding="8,6">
                                     <ComboBoxItem Content="RAM" IsSelected="True" />
                                     <ComboBoxItem Content="Disk" />
@@ -372,18 +373,18 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Margin="0,0,14,0">
-                                <TextBlock Text="Maksimum Boyut (MB)" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <TextBlock Text="{Binding [OverlayMaxSizeLabel], Source={x:Static loc:LocalizationService.Instance}}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
                                 <TextBox x:Name="OverlaySizeTextBox" Text="2048" />
                             </StackPanel>
 
                             <Button Grid.Column="2"
-                                    Content="Önbellek Ayarını Kaydet"
+                                    Content="{Binding [BtnSaveOverlay], Source={x:Static loc:LocalizationService.Instance}}"
                                     Style="{StaticResource PrimaryButton}"
                                     VerticalAlignment="Bottom"
                                     Click="SaveOverlayButton_Click" />
                         </Grid>
 
-                        <TextBlock Text="Not: RAM önbelleği çok hızlıdır; yüksek boyutlu dosya indirilen laboratuvar bilgisayarlarında 2048 MB veya 4096 MB (ya da Disk modu) önerilir."
+                        <TextBlock Text="{Binding [OverlayNote], Source={x:Static loc:LocalizationService.Instance}}"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
@@ -393,7 +394,7 @@
             </TabItem>
 
             <!-- Sekme 4: Sınıf Yönetimi (LAN) -->
-            <TabItem Header="Sınıf Yönetimi (LAN)">
+            <TabItem Header="{Binding [TabLan], Source={x:Static loc:LocalizationService.Instance}}">
                 <Border Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}"
                         BorderThickness="1"
@@ -408,7 +409,6 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <!-- Ağ Güvenlik Anahtarı ve Ajan Kontrolü -->
                         <Border Grid.Row="0"
                                 Background="#0F172A"
                                 BorderBrush="{StaticResource CardBorderBrush}"
@@ -424,28 +424,23 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Text="Ağ Güvenlik Anahtarı:"
+                                <TextBlock Text="{Binding [LanSecretLabel], Source={x:Static loc:LocalizationService.Instance}}"
                                            VerticalAlignment="Center"
                                            FontWeight="SemiBold"
                                            Margin="0,0,10,0" />
-                                <PasswordBox x:Name="LanSecretBox"
-                                             Grid.Column="1"
-                                             Margin="0,0,10,0"
-                                             ToolTip="Tüm sınıf bilgisayarları ve öğretmen bilgisayarı aynı anahtarı kullanmalıdır." />
+                                <PasswordBox x:Name="LanSecretBox" Grid.Column="1" Margin="0,0,10,0" />
                                 <Button Grid.Column="2"
-                                        Content="Anahtarı Kaydet"
+                                        Content="{Binding [BtnSaveKey], Source={x:Static loc:LocalizationService.Instance}}"
                                         Style="{StaticResource SecondaryButton}"
                                         Margin="0,0,8,0"
                                         Click="SaveLanSecretButton_Click" />
                                 <Button x:Name="ToggleLanAgentButton"
                                         Grid.Column="3"
-                                        Content="Ajanı Başlat"
                                         Style="{StaticResource PrimaryButton}"
                                         Click="ToggleLanAgentButton_Click" />
                             </Grid>
                         </Border>
 
-                        <!-- Keşif ve Manuel Ekleme Çubuğu -->
                         <Grid Grid.Row="1" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -454,26 +449,22 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <Button Content="Ağdaki Bilgisayarları Tara"
+                            <Button Content="{Binding [BtnScanLan], Source={x:Static loc:LocalizationService.Instance}}"
                                     Style="{StaticResource PrimaryButton}"
                                     Margin="0,0,10,0"
                                     Click="DiscoverAgentsButton_Click" />
-                            <TextBox x:Name="ManualHostTextBox"
-                                     Grid.Column="1"
-                                     VerticalContentAlignment="Center"
-                                     ToolTip="Örnek: 192.168.1.25" />
+                            <TextBox x:Name="ManualHostTextBox" Grid.Column="1" VerticalContentAlignment="Center" />
                             <Button Grid.Column="2"
-                                    Content="IP Ekle"
+                                    Content="{Binding [BtnAddIp], Source={x:Static loc:LocalizationService.Instance}}"
                                     Style="{StaticResource SecondaryButton}"
                                     Margin="8,0,8,0"
                                     Click="AddManualHostButton_Click" />
                             <Button Grid.Column="3"
-                                    Content="Durumları Yenile"
+                                    Content="{Binding [BtnRefreshStatuses], Source={x:Static loc:LocalizationService.Instance}}"
                                     Style="{StaticResource SecondaryButton}"
                                     Click="RefreshLanAgentsButton_Click" />
                         </Grid>
 
-                        <!-- Sınıf Bilgisayarları Listesi -->
                         <ListBox x:Name="LanAgentsListBox"
                                  Grid.Row="2"
                                  SelectionMode="Extended"
@@ -499,7 +490,6 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
-                        <!-- Toplu İşlem Düğmeleri -->
                         <Grid Grid.Row="3" Margin="0,10,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -507,32 +497,31 @@
                             </Grid.ColumnDefinitions>
 
                             <TextBlock x:Name="LanAgentStatusText"
-                                       Text="Yerel ağ ajanı kapalı."
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        VerticalAlignment="Center" />
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button Content="Dondur"
+                                <Button Content="{Binding [BtnFreeze], Source={x:Static loc:LocalizationService.Instance}}"
                                         Style="{StaticResource SuccessButton}"
                                         Margin="0,0,6,0"
                                         Click="LanBulkEnableButton_Click" />
-                                <Button Content="Çöz"
+                                <Button Content="{Binding [BtnThaw], Source={x:Static loc:LocalizationService.Instance}}"
                                         Style="{StaticResource SecondaryButton}"
                                         Margin="0,0,6,0"
                                         Click="LanBulkDisableButton_Click" />
-                                <Button Content="USB Kilitle"
+                                <Button Content="{Binding [BtnUsbLock], Source={x:Static loc:LocalizationService.Instance}}"
                                         Style="{StaticResource DangerButton}"
                                         Margin="0,0,6,0"
                                         Click="LanBulkUsbLockButton_Click" />
-                                <Button Content="USB Aç"
+                                <Button Content="{Binding [BtnUsbUnlock], Source={x:Static loc:LocalizationService.Instance}}"
                                         Style="{StaticResource SecondaryButton}"
                                         Margin="0,0,6,0"
                                         Click="LanBulkUsbUnlockButton_Click" />
-                                <Button Content="Yeniden Başlat"
+                                <Button Content="{Binding [BtnRestart], Source={x:Static loc:LocalizationService.Instance}}"
                                         Style="{StaticResource DangerButton}"
                                         Margin="0,0,6,0"
                                         Click="LanBulkRestartButton_Click" />
-                                <Button Content="Çıkar"
+                                <Button Content="{Binding [BtnRemoveFromList], Source={x:Static loc:LocalizationService.Instance}}"
                                         Style="{StaticResource SecondaryButton}"
                                         Click="LanRemoveSelectedButton_Click" />
                             </StackPanel>
@@ -542,7 +531,7 @@
             </TabItem>
 
             <!-- Sekme 5: Bakım ve USB Kilidi -->
-            <TabItem Header="Bakım ve USB Kilidi">
+            <TabItem Header="{Binding [TabMaintenanceUsb], Source={x:Static loc:LocalizationService.Instance}}">
                 <Border Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}"
                         BorderThickness="1"
@@ -551,9 +540,8 @@
                         Margin="0,10,0,0">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <!-- USB Bellek Kilidi Bölümü -->
-                            <TextBlock Text="USB Bellek Kilidi (Sınav ve Güvenlik Modu)" FontSize="16" FontWeight="SemiBold" />
-                            <TextBlock Text="USB depolama aygıtlarını (flash bellek, harici disk) tek tıkla kilitleyebilir veya açabilirsiniz. Klavye ve fare bu ayardan etkilenmez."
+                            <TextBlock Text="{Binding [UsbTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding [UsbDescription], Source={x:Static loc:LocalizationService.Instance}}"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        TextWrapping="Wrap"
                                        Margin="0,4,0,12" />
@@ -571,11 +559,8 @@
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock x:Name="UsbStatusTitle"
-                                                   Text="USB Bellek Erişimi: Açık"
-                                                   FontSize="15"
-                                                   FontWeight="SemiBold" />
-                                        <TextBlock Text="Tüm sınıf için toplu kilitlemeyi 'Sınıf Yönetimi (LAN)' sekmesinden de yapabilirsiniz."
+                                        <TextBlock x:Name="UsbStatusTitle" FontSize="15" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding [UsbLanHint], Source={x:Static loc:LocalizationService.Instance}}"
                                                    FontSize="12"
                                                    Foreground="{StaticResource TextSecondaryBrush}"
                                                    Margin="0,2,0,0" />
@@ -583,21 +568,19 @@
 
                                     <Button x:Name="ToggleUsbLockButton"
                                             Grid.Column="1"
-                                            Content="USB Bellekleri Kilitle"
                                             Style="{StaticResource DangerButton}"
                                             Click="ToggleUsbLockButton_Click" />
                                 </Grid>
                             </Border>
 
-                            <!-- Zamanlı Bakım / Güncelleme Takvimi -->
-                            <TextBlock Text="Zamanlı Güncelleme ve Bakım Takvimi" FontSize="16" FontWeight="SemiBold" />
-                            <TextBlock Text="Belirlediğiniz gün ve saatte bilgisayar kendini otomatik çözer, Windows güncellemelerini alır ve süre bitiminde yeniden dondurur."
+                            <TextBlock Text="{Binding [MaintTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding [MaintDescription], Source={x:Static loc:LocalizationService.Instance}}"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        TextWrapping="Wrap"
                                        Margin="0,4,0,12" />
 
                             <CheckBox x:Name="MaintenanceEnabledCheckBox"
-                                      Content="Haftalık otomatik bakım saatini etkinleştir"
+                                      Content="{Binding [MaintEnableCheck], Source={x:Static loc:LocalizationService.Instance}}"
                                       Foreground="{StaticResource TextPrimaryBrush}"
                                       FontWeight="SemiBold"
                                       Margin="0,0,0,12" />
@@ -611,30 +594,30 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                    <TextBlock Text="Gün" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                    <TextBlock Text="{Binding [MaintDayLabel], Source={x:Static loc:LocalizationService.Instance}}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
                                     <ComboBox x:Name="MaintenanceDayComboBox" Padding="8,6">
-                                        <ComboBoxItem Content="Pazartesi" Tag="1" />
-                                        <ComboBoxItem Content="Salı" Tag="2" />
-                                        <ComboBoxItem Content="Çarşamba" Tag="3" />
-                                        <ComboBoxItem Content="Perşembe" Tag="4" />
-                                        <ComboBoxItem Content="Cuma" Tag="5" IsSelected="True" />
-                                        <ComboBoxItem Content="Cumartesi" Tag="6" />
-                                        <ComboBoxItem Content="Pazar" Tag="0" />
+                                        <ComboBoxItem Content="{Binding [DayMon], Source={x:Static loc:LocalizationService.Instance}}" Tag="1" />
+                                        <ComboBoxItem Content="{Binding [DayTue], Source={x:Static loc:LocalizationService.Instance}}" Tag="2" />
+                                        <ComboBoxItem Content="{Binding [DayWed], Source={x:Static loc:LocalizationService.Instance}}" Tag="3" />
+                                        <ComboBoxItem Content="{Binding [DayThu], Source={x:Static loc:LocalizationService.Instance}}" Tag="4" />
+                                        <ComboBoxItem Content="{Binding [DayFri], Source={x:Static loc:LocalizationService.Instance}}" Tag="5" IsSelected="True" />
+                                        <ComboBoxItem Content="{Binding [DaySat], Source={x:Static loc:LocalizationService.Instance}}" Tag="6" />
+                                        <ComboBoxItem Content="{Binding [DaySun], Source={x:Static loc:LocalizationService.Instance}}" Tag="0" />
                                     </ComboBox>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="1" Margin="0,0,12,0">
-                                    <TextBlock Text="Başlangıç (SS:DD)" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                    <TextBlock Text="{Binding [MaintStartLabel], Source={x:Static loc:LocalizationService.Instance}}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
                                     <TextBox x:Name="MaintenanceStartTextBox" Text="17:00" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" Margin="0,0,12,0">
-                                    <TextBlock Text="Süre (Dakika)" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                    <TextBlock Text="{Binding [MaintDurationLabel], Source={x:Static loc:LocalizationService.Instance}}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
                                     <TextBox x:Name="MaintenanceDurationTextBox" Text="60" />
                                 </StackPanel>
 
                                 <Button Grid.Column="3"
-                                        Content="Takvimi Kaydet"
+                                        Content="{Binding [BtnSaveSchedule], Source={x:Static loc:LocalizationService.Instance}}"
                                         Style="{StaticResource PrimaryButton}"
                                         VerticalAlignment="Bottom"
                                         Click="SaveMaintenanceButton_Click" />
@@ -653,7 +636,7 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock x:Name="FooterStatusText"
-                       Text="Hazır."
+                       Text="{Binding [Ready], Source={x:Static loc:LocalizationService.Instance}}"
                        Foreground="{StaticResource TextSecondaryBrush}"
                        VerticalAlignment="Center" />
 

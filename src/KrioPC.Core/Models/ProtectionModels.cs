@@ -144,6 +144,7 @@ public sealed class KrioSettings
     public List<string> SavedLabHosts { get; set; } = [];
     public bool PendingOneTimeRefreeze { get; set; }
     public MaintenanceSchedule Maintenance { get; set; } = new();
+    public string LanguageCode { get; set; } = "auto";
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
 
     public bool HasPassword =>

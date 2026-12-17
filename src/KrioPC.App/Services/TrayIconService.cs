@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using KrioPC.Core.Localization;
 
 namespace KrioPC.App.Services;
 
@@ -18,6 +19,9 @@ public enum TrayVisualState
 public sealed partial class TrayIconService : IDisposable
 {
     private readonly NotifyIcon _notifyIcon;
+    private readonly ToolStripMenuItem _openMenuItem;
+    private readonly ToolStripMenuItem _refreshMenuItem;
+    private readonly ToolStripMenuItem _exitMenuItem;
     private Icon? _currentIcon;
     private bool _disposed;
 
@@ -31,21 +35,37 @@ public sealed partial class TrayIconService : IDisposable
 
     public TrayIconService()
     {
+        var loc = LocalizationService.Instance;
+        _openMenuItem = new ToolStripMenuItem(loc["TrayOpen"], null, (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty));
+        _refreshMenuItem = new ToolStripMenuItem(loc["TrayRefresh"], null, (_, _) => RefreshRequested?.Invoke(this, EventArgs.Empty));
+        _exitMenuItem = new ToolStripMenuItem(loc["TrayExit"], null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
+
         var menu = new ContextMenuStrip();
-        menu.Items.Add("KrioPC'yi Aç (Ctrl+Alt+Shift+K)", null, (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty));
-        menu.Items.Add("Durumu Yenile", null, (_, _) => RefreshRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add(_openMenuItem);
+        menu.Items.Add(_refreshMenuItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("KrioPC'den Çık", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
+        menu.Items.Add(_exitMenuItem);
 
         _notifyIcon = new NotifyIcon
         {
-            Text = "KrioPC — Sistem Koruma",
+            Text = "KrioPC",
             ContextMenuStrip = menu,
             Visible = true
         };
 
         _notifyIcon.DoubleClick += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
-        UpdateState(TrayVisualState.PendingOrWarning, "KrioPC — Durum denetleniyor...");
+        UpdateState(TrayVisualState.PendingOrWarning, $"KrioPC — {loc["LoadingStatus"]}");
+    }
+
+    public void RefreshLocalization()
+    {
+        if (_disposed)
+            return;
+
+        var loc = LocalizationService.Instance;
+        _openMenuItem.Text = loc["TrayOpen"];
+        _refreshMenuItem.Text = loc["TrayRefresh"];
+        _exitMenuItem.Text = loc["TrayExit"];
     }
 
     public void UpdateState(TrayVisualState state, string tooltipText)

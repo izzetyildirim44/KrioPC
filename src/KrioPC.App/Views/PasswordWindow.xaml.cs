@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using KrioPC.Core.Localization;
 using KrioPC.Core.Security;
 using KrioPC.Core.Services;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -17,6 +19,7 @@ public partial class PasswordWindow : Window
 {
     private readonly SettingsService _settingsService;
     private readonly PasswordDialogMode _mode;
+    private bool _initializingLanguage = true;
 
     public PasswordWindow(SettingsService settingsService, PasswordDialogMode mode)
     {
@@ -24,7 +27,11 @@ public partial class PasswordWindow : Window
         _settingsService = settingsService;
         _mode = mode;
 
-        ConfigureMode();
+        LanguageComboBox.ItemsSource = LocalizationService.SupportedLanguages;
+        LanguageComboBox.SelectedValue = LocalizationService.Instance.CurrentLanguage;
+        _initializingLanguage = false;
+
+        ApplyLocalization();
         Loaded += (_, _) =>
         {
             if (_mode == PasswordDialogMode.ChangePassword)
@@ -34,32 +41,49 @@ public partial class PasswordWindow : Window
         };
     }
 
-    private void ConfigureMode()
+    private void LanguageComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_initializingLanguage || LanguageComboBox.SelectedValue is not string code)
+            return;
+
+        LocalizationService.Instance.SetLanguage(code);
+        var settings = _settingsService.Load();
+        settings.LanguageCode = code;
+        _settingsService.Save(settings);
+        ApplyLocalization();
+    }
+
+    private void ApplyLocalization()
+    {
+        var loc = LocalizationService.Instance;
+        CurrentPasswordLabel.Text = loc["PwdCurrentLabel"];
+        ConfirmPasswordLabel.Text = loc["PwdConfirmLabel"];
+        CancelButton.Content = loc["BtnCancel"];
+
         switch (_mode)
         {
             case PasswordDialogMode.InitialSetup:
-                Title = "KrioPC — İlk Kurulum";
-                SubtitleText.Text = "Yetkisiz değişiklikleri önlemek için bir yönetici parolası belirleyin (en az 6 karakter).";
-                PrimaryPasswordLabel.Text = "Yeni Yönetici Parolası";
+                Title = loc["PwdTitleSetup"];
+                SubtitleText.Text = loc["PwdSubtitleSetup"];
+                PrimaryPasswordLabel.Text = loc["PwdNewLabel"];
                 ConfirmPasswordPanel.Visibility = Visibility.Visible;
-                SubmitButton.Content = "Parolayı Kaydet";
+                SubmitButton.Content = loc["PwdSaveBtn"];
                 break;
 
             case PasswordDialogMode.Login:
-                Title = "KrioPC — Yönetici Girişi";
-                SubtitleText.Text = "Sistem koruma ayarlarına erişmek için yönetici parolasını girin.";
-                PrimaryPasswordLabel.Text = "Yönetici Parolası";
-                SubmitButton.Content = "Giriş Yap";
+                Title = loc["PwdTitleLogin"];
+                SubtitleText.Text = loc["PwdSubtitleLogin"];
+                PrimaryPasswordLabel.Text = loc["PwdLabel"];
+                SubmitButton.Content = loc["PwdLoginBtn"];
                 break;
 
             case PasswordDialogMode.ChangePassword:
-                Title = "KrioPC — Parola Değiştir";
-                SubtitleText.Text = "Mevcut parolanızı doğrulayın ve yeni yönetici parolanızı belirleyin.";
+                Title = loc["PwdTitleChange"];
+                SubtitleText.Text = loc["PwdSubtitleChange"];
                 CurrentPasswordPanel.Visibility = Visibility.Visible;
-                PrimaryPasswordLabel.Text = "Yeni Parola";
+                PrimaryPasswordLabel.Text = loc["PwdNewLabel"];
                 ConfirmPasswordPanel.Visibility = Visibility.Visible;
-                SubmitButton.Content = "Parolayı Güncelle";
+                SubmitButton.Content = loc["PwdUpdateBtn"];
                 break;
         }
     }
@@ -83,6 +107,7 @@ public partial class PasswordWindow : Window
     private void Submit()
     {
         HideError();
+        var loc = LocalizationService.Instance;
         var settings = _settingsService.Load();
 
         if (_mode == PasswordDialogMode.Login)
@@ -90,7 +115,7 @@ public partial class PasswordWindow : Window
             string entered = PrimaryPasswordBox.Password;
             if (!PasswordHasher.Verify(entered, settings.PasswordHash ?? string.Empty, settings.PasswordSalt ?? string.Empty))
             {
-                ShowError("Girilen yönetici parolası hatalı.");
+                ShowError(loc["ErrWrongPassword"]);
                 PrimaryPasswordBox.Clear();
                 PrimaryPasswordBox.Focus();
                 return;
@@ -106,7 +131,7 @@ public partial class PasswordWindow : Window
             string current = CurrentPasswordBox.Password;
             if (!PasswordHasher.Verify(current, settings.PasswordHash ?? string.Empty, settings.PasswordSalt ?? string.Empty))
             {
-                ShowError("Mevcut parola hatalı.");
+                ShowError(loc["ErrWrongCurrentPassword"]);
                 CurrentPasswordBox.Clear();
                 CurrentPasswordBox.Focus();
                 return;
@@ -118,13 +143,13 @@ public partial class PasswordWindow : Window
 
         if (newPassword.Length < 6)
         {
-            ShowError("Parola en az 6 karakter uzunluğunda olmalıdır.");
+            ShowError(loc["ErrPasswordTooShort"]);
             return;
         }
 
         if (!string.Equals(newPassword, confirmPassword, StringComparison.Ordinal))
         {
-            ShowError("Girilen parolalar birbiriyle eşleşmiyor.");
+            ShowError(loc["ErrPasswordMismatch"]);
             return;
         }
 
