@@ -127,6 +127,10 @@ public sealed class KrioSettings
     public List<string> SmartShieldProtectedDrives { get; set; } = [];
     public List<string> SmartShieldProtectedFolders { get; set; } = [];
     public List<string> SmartShieldExclusions { get; set; } = [];
+    public bool LanAgentEnabled { get; set; }
+    public string LanSharedSecret { get; set; } = string.Empty;
+    public int LanAgentPort { get; set; } = 47470;
+    public List<string> SavedLabHosts { get; set; } = [];
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
 
     public bool HasPassword =>

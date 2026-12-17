@@ -1,9 +1,11 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using KrioPC.App.Services;
 using KrioPC.App.Views;
 using KrioPC.Core.Models;
+using KrioPC.Core.Network;
 using KrioPC.Core.Services;
 using Microsoft.Win32;
 using Application = System.Windows.Application;
@@ -19,6 +21,9 @@ public partial class MainWindow : Window
     private readonly SettingsService _settingsService;
     private readonly TrayIconService _trayIconService;
     private readonly GlobalHotkeyService _hotkeyService;
+    private readonly LanConsoleClient _lanConsoleClient;
+    private readonly ObservableCollection<AgentStatusDto> _lanAgents = [];
+    private LanAgentServer? _lanAgentServer;
     private ProtectionOverview? _currentOverview;
     private bool _isExplicitExit;
     private bool _hasShownTrayBalloon;
@@ -31,6 +36,10 @@ public partial class MainWindow : Window
         _settingsService = settingsService;
         _trayIconService = new TrayIconService();
         _hotkeyService = new GlobalHotkeyService();
+        _lanConsoleClient = new LanConsoleClient();
+        LanAgentsListBox.ItemsSource = _lanAgents;
+
+        InitializeLanSettings();
 
         _trayIconService.OpenRequested += (_, _) => Dispatcher.Invoke(PromptAndShowWindow);
         _trayIconService.RefreshRequested += async (_, _) => await Dispatcher.InvokeAsync(RefreshStateAsync);
@@ -73,6 +82,11 @@ public partial class MainWindow : Window
 
         _hotkeyService.Dispose();
         _trayIconService.Dispose();
+        _lanConsoleClient.Dispose();
+        if (_lanAgentServer is not null)
+        {
+            _ = _lanAgentServer.StopAsync();
+        }
         base.OnClosing(e);
     }
 
@@ -361,6 +375,331 @@ public partial class MainWindow : Window
         if (!result.Success)
         {
             MessageBox.Show(result.Message, "KrioPC — Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void InitializeLanSettings()
+    {
+        KrioSettings settings = _settingsService.Load();
+        if (!string.IsNullOrWhiteSpace(settings.LanSharedSecret))
+            LanSecretBox.Password = settings.LanSharedSecret;
+
+        foreach (string host in settings.SavedLabHosts)
+        {
+            AddHostToList(host, settings.LanAgentPort > 0 ? settings.LanAgentPort : NetworkDefaults.AgentHttpPort);
+        }
+
+        if (settings.LanAgentEnabled && !string.IsNullOrWhiteSpace(settings.LanSharedSecret))
+        {
+            StartLocalLanAgent(settings);
+        }
+    }
+
+    private void StartLocalLanAgent(KrioSettings settings)
+    {
+        if (_lanAgentServer is { IsRunning: true })
+            return;
+
+        int port = settings.LanAgentPort > 0 ? settings.LanAgentPort : NetworkDefaults.AgentHttpPort;
+        _lanAgentServer = new LanAgentServer(
+            _engine,
+            () => _settingsService.Load().LanSharedSecret,
+            httpPort: port,
+            udpPort: NetworkDefaults.DiscoveryUdpPort);
+
+        _lanAgentServer.LogMessage += msg => Dispatcher.Invoke(() => FooterStatusText.Text = msg);
+        _lanAgentServer.Start();
+
+        ToggleLanAgentButton.Content = "Ajanı Durdur";
+        ToggleLanAgentButton.Style = (Style)FindResource("DangerButton");
+        LanAgentStatusText.Text = $"Yerel ağ ajanı çalışıyor (Port: {port}).";
+    }
+
+    private async Task StopLocalLanAgentAsync()
+    {
+        if (_lanAgentServer is not null)
+        {
+            await _lanAgentServer.StopAsync();
+            _lanAgentServer = null;
+        }
+
+        ToggleLanAgentButton.Content = "Ajanı Başlat";
+        ToggleLanAgentButton.Style = (Style)FindResource("PrimaryButton");
+        LanAgentStatusText.Text = "Yerel ağ ajanı kapalı.";
+    }
+
+    private void SaveLanSecretButton_Click(object sender, RoutedEventArgs e)
+    {
+        string secret = LanSecretBox.Password.Trim();
+        if (secret.Length < 8)
+        {
+            MessageBox.Show(
+                "Ağ güvenlik anahtarı en az 8 karakter uzunluğunda olmalıdır.",
+                "KrioPC — Uyarı",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        KrioSettings settings = _settingsService.Load();
+        settings.LanSharedSecret = secret;
+        _settingsService.Save(settings);
+        FooterStatusText.Text = "Ağ güvenlik anahtarı kaydedildi.";
+    }
+
+    private async void ToggleLanAgentButton_Click(object sender, RoutedEventArgs e)
+    {
+        KrioSettings settings = _settingsService.Load();
+
+        if (_lanAgentServer is { IsRunning: true })
+        {
+            await StopLocalLanAgentAsync();
+            settings.LanAgentEnabled = false;
+            _settingsService.Save(settings);
+            return;
+        }
+
+        string secret = LanSecretBox.Password.Trim();
+        if (secret.Length < 8)
+        {
+            MessageBox.Show(
+                "Ajanı başlatmadan önce en az 8 karakterli bir Ağ Güvenlik Anahtarı girin.",
+                "KrioPC — Uyarı",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        settings.LanSharedSecret = secret;
+        settings.LanAgentEnabled = true;
+        _settingsService.Save(settings);
+
+        try
+        {
+            StartLocalLanAgent(settings);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Yerel ağ ajanı başlatılamadı: {ex.Message}", "KrioPC — Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void DiscoverAgentsButton_Click(object sender, RoutedEventArgs e)
+    {
+        SetBusy(true, "Yerel ağdaki KrioPC bilgisayarları taranıyor...");
+        try
+        {
+            List<AgentStatusDto> found = await _lanConsoleClient.DiscoverAgentsAsync();
+            foreach (AgentStatusDto agent in found)
+            {
+                UpsertLanAgent(agent);
+            }
+
+            SetBusy(false, found.Count > 0
+                ? $"{found.Count} bilgisayar keşfedildi."
+                : "Yerel ağda yanıt veren KrioPC ajanı bulunamadı.");
+
+            if (found.Count > 0 && !string.IsNullOrWhiteSpace(LanSecretBox.Password))
+            {
+                await RefreshAllLanAgentsAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            SetBusy(false, $"Ağ taraması sırasında hata oluştu: {ex.Message}");
+        }
+    }
+
+    private async void AddManualHostButton_Click(object sender, RoutedEventArgs e)
+    {
+        string raw = ManualHostTextBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            MessageBox.Show("Lütfen bir IP adresi veya bilgisayar adı girin (örnek: 192.168.1.25).", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        string host = raw;
+        int port = NetworkDefaults.AgentHttpPort;
+        if (raw.Contains(':'))
+        {
+            string[] parts = raw.Split(':', 2);
+            host = parts[0].Trim();
+            if (int.TryParse(parts[1].Trim(), out int parsedPort))
+                port = parsedPort;
+        }
+
+        AddHostToList(host, port);
+        ManualHostTextBox.Clear();
+
+        KrioSettings settings = _settingsService.Load();
+        if (!settings.SavedLabHosts.Any(h => h.Equals(host, StringComparison.OrdinalIgnoreCase)))
+        {
+            settings.SavedLabHosts.Add(host);
+            _settingsService.Save(settings);
+        }
+
+        if (!string.IsNullOrWhiteSpace(LanSecretBox.Password))
+        {
+            await RefreshAllLanAgentsAsync();
+        }
+    }
+
+    private async void RefreshLanAgentsButton_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshAllLanAgentsAsync();
+    }
+
+    private async void LanBulkEnableButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("enable", "Seçili bilgisayarlarda koruma etkinleştirilsin mi (Dondur)?");
+    }
+
+    private async void LanBulkDisableButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("disable", "Seçili bilgisayarlarda koruma devre dışı bırakılsın mı (Çöz)?");
+    }
+
+    private async void LanBulkRestartButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("restart", "Seçili bilgisayarlar şimdi yeniden başlatılsın mı?");
+    }
+
+    private void LanRemoveSelectedButton_Click(object sender, RoutedEventArgs e)
+    {
+        List<AgentStatusDto> selected = LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList();
+        if (selected.Count == 0)
+            return;
+
+        KrioSettings settings = _settingsService.Load();
+        foreach (AgentStatusDto item in selected)
+        {
+            _lanAgents.Remove(item);
+            settings.SavedLabHosts.RemoveAll(h => h.Equals(item.IpAddress, StringComparison.OrdinalIgnoreCase));
+        }
+
+        _settingsService.Save(settings);
+        FooterStatusText.Text = $"{selected.Count} bilgisayar listeden çıkarıldı.";
+    }
+
+    private async Task RefreshAllLanAgentsAsync()
+    {
+        if (_lanAgents.Count == 0)
+            return;
+
+        string secret = LanSecretBox.Password.Trim();
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            MessageBox.Show("Durum sorgulamak için Ağ Güvenlik Anahtarını girin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        SetBusy(true, "Sınıf bilgisayarlarının durumu sorgulanıyor...");
+        Dictionary<string, RemoteCommandResponse> results = await _lanConsoleClient.SendBulkCommandAsync(
+            _lanAgents.ToList(),
+            secret,
+            new RemoteCommandRequest { Action = "status" });
+
+        int okCount = 0;
+        foreach ((string endpoint, RemoteCommandResponse resp) in results)
+        {
+            if (resp.Success && resp.Status is not null)
+            {
+                okCount++;
+                UpsertLanAgent(resp.Status);
+            }
+            else
+            {
+                AgentStatusDto? existing = _lanAgents.FirstOrDefault(a => a.Endpoint.Equals(endpoint, StringComparison.OrdinalIgnoreCase));
+                if (existing is not null)
+                {
+                    int idx = _lanAgents.IndexOf(existing);
+                    existing.OverallStatusText = resp.Message;
+                    _lanAgents[idx] = existing;
+                }
+            }
+        }
+
+        SetBusy(false, $"{okCount}/{results.Count} bilgisayardan güncel durum alındı.");
+    }
+
+    private async Task ExecuteBulkLanCommandAsync(string action, string confirmationPrompt)
+    {
+        List<AgentStatusDto> targets = LanAgentsListBox.SelectedItems.Count > 0
+            ? LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList()
+            : _lanAgents.ToList();
+
+        if (targets.Count == 0)
+        {
+            MessageBox.Show("Önce ağdaki bilgisayarları tarayın veya IP adresi ekleyin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        string secret = LanSecretBox.Password.Trim();
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            MessageBox.Show("Komut göndermek için Ağ Güvenlik Anahtarını girin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (MessageBox.Show($"{confirmationPrompt}\n\nHedef bilgisayar sayısı: {targets.Count}", "KrioPC — Toplu İşlem Onayı", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        SetBusy(true, $"{targets.Count} bilgisayara '{action}' komutu gönderiliyor...");
+        Dictionary<string, RemoteCommandResponse> results = await _lanConsoleClient.SendBulkCommandAsync(
+            targets,
+            secret,
+            new RemoteCommandRequest { Action = action });
+
+        int successCount = 0;
+        foreach ((string endpoint, RemoteCommandResponse resp) in results)
+        {
+            if (resp.Success)
+            {
+                successCount++;
+                if (resp.Status is not null)
+                    UpsertLanAgent(resp.Status);
+            }
+            else
+            {
+                AgentStatusDto? existing = _lanAgents.FirstOrDefault(a => a.Endpoint.Equals(endpoint, StringComparison.OrdinalIgnoreCase));
+                if (existing is not null)
+                {
+                    int idx = _lanAgents.IndexOf(existing);
+                    existing.OverallStatusText = resp.Message;
+                    _lanAgents[idx] = existing;
+                }
+            }
+        }
+
+        SetBusy(false, $"Toplu işlem tamamlandı: {successCount}/{results.Count} başarılı.");
+    }
+
+    private void AddHostToList(string host, int port)
+    {
+        UpsertLanAgent(new AgentStatusDto
+        {
+            MachineName = host,
+            IpAddress = host,
+            Port = port,
+            EngineMode = "Bekleniyor...",
+            OverallStatusText = "Durum sorgulanmadı"
+        });
+    }
+
+    private void UpsertLanAgent(AgentStatusDto incoming)
+    {
+        AgentStatusDto? existing = _lanAgents.FirstOrDefault(a =>
+            a.Endpoint.Equals(incoming.Endpoint, StringComparison.OrdinalIgnoreCase));
+
+        if (existing is null)
+        {
+            _lanAgents.Add(incoming);
+        }
+        else
+        {
+            int idx = _lanAgents.IndexOf(existing);
+            _lanAgents[idx] = incoming;
         }
     }
 
