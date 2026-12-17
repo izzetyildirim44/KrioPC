@@ -1,9 +1,9 @@
 {
-  "version": "0.9.1",
-  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.1.exe",
-  "sha256": "5244215c28dc7901c837a24938a2f498c80fab5518d3595725e60c7c3f5cc36a",
-  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.1.zip",
-  "patchSha256": "f1e0ba03d10bb2a565791f86fcb904c2009cc5f805856c0943893ff2b729d139",
-  "releaseNotes": "Kurulumda isteğe bağlı masaüstü kısayolu eklendi. KrioPC artık Denetim Masası veya üçüncü parti kaldırıcılarla kaldırılamaz; yalnızca kendi kurulum dosyası ve yönetici parolası ile kaldırılabilir.",
-  "publishedAt": "2026-12-17T20:32:21Z"
+  "version": "0.9.2",
+  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.2.exe",
+  "sha256": "fac3448b336e426b6f779e35cc07045f566d47100a6ad58675ced3d9e01822b5",
+  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.2.zip",
+  "patchSha256": "b799c177d0666382eb8c5fbbf5df9f84873a64bcc16827ecfde169a44e88d1dc",
+  "releaseNotes": "Ayarlar penceresinde Başlangıçta Sistem Tepsisi düğmesi aktifken yeşil, pasifken normal görünecek şekilde güncellendi. Tüm 5 ana sekme için ayrı başlıklar altında adım adım görselli Kullanım Kılavuzu eklendi.",
+  "publishedAt": "2026-12-17T20:45:30Z"
 }

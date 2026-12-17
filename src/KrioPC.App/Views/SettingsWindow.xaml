@@ -4,108 +4,537 @@
         xmlns:loc="clr-namespace:KrioPC.Core.Localization;assembly=KrioPC.Core"
         Title="KrioPC — Ayarlar"
         Icon="../Assets/kriopc.ico"
-        Width="460"
-        SizeToContent="Height"
+        Width="740"
+        Height="640"
+        MinWidth="640"
+        MinHeight="520"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
+        ResizeMode="CanResizeWithGrip"
         Background="{StaticResource BgDarkBrush}"
         Foreground="{StaticResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
 
-    <Border Margin="20" Padding="22" Background="{StaticResource CardBrush}"
-            BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12">
-        <StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-                <Path Width="20" Height="20" Stretch="Uniform" Fill="{StaticResource AccentBrush}" Margin="0,0,10,0"
-                      Data="M19.14,12.94C19.18,12.64 19.2,12.33 19.2,12C19.2,11.68 19.18,11.36 19.13,11.06L21.16,9.48C21.34,9.34 21.39,9.07 21.28,8.87L19.36,5.55C19.24,5.33 18.99,5.26 18.77,5.33L16.38,6.29C15.88,5.91 15.35,5.59 14.76,5.35L14.4,2.81C14.36,2.57 14.16,2.4 13.92,2.4H10.08C9.84,2.4 9.65,2.57 9.61,2.81L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33C5.02,5.25 4.77,5.33 4.65,5.55L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48L4.89,11.06C4.84,11.36 4.8,11.69 4.8,12C4.8,12.31 4.82,12.64 4.87,12.94L2.84,14.52C2.66,14.66 2.61,14.93 2.72,15.13L4.64,18.45C4.76,18.67 5.01,18.74 5.23,18.67L7.62,17.71C8.12,18.09 8.65,18.41 9.24,18.65L9.6,21.19C9.65,21.43 9.84,21.6 10.08,21.6H13.92C14.16,21.6 14.36,21.43 14.39,21.19L14.75,18.65C15.34,18.41 15.88,18.09 16.37,17.71L18.76,18.67C18.98,18.75 19.23,18.67 19.35,18.45L21.27,15.13C21.39,14.91 21.34,14.66 21.15,14.52L19.14,12.94M12,15.6C10.02,15.6 8.4,13.98 8.4,12C8.4,10.02 10.02,8.4 12,8.4C13.98,8.4 15.6,10.02 15.6,12C15.6,13.98 13.98,15.6 12,15.6Z" />
-                <TextBlock Text="Ayarlar" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
-            </StackPanel>
+    <Window.Resources>
+        <Style x:Key="GuideExpanderStyle" TargetType="Expander">
+            <Setter Property="Background" Value="#0F172A" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10">
+                            <StackPanel>
+                                <ToggleButton x:Name="HeaderSite"
+                                              IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                              Background="Transparent"
+                                              BorderThickness="0"
+                                              Cursor="Hand"
+                                              HorizontalContentAlignment="Stretch"
+                                              Padding="14,12">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border x:Name="HdrBd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <ContentPresenter VerticalAlignment="Center" />
+                                                    <Path x:Name="Arrow" Grid.Column="1" Width="12" Height="12" Stretch="Uniform"
+                                                          Fill="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
+                                                          Data="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z" />
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="HdrBd" Property="Background" Value="#162235" />
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Arrow" Property="Data" Value="M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z" />
+                                                    <Setter TargetName="Arrow" Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                    <ContentPresenter ContentSource="Header" />
+                                </ToggleButton>
+                                <Border x:Name="ExpandSite" Visibility="Collapsed"
+                                        BorderBrush="#1E293B" BorderThickness="0,1,0,0"
+                                        Padding="16,14">
+                                    <ContentPresenter />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
+                                <Setter Property="BorderBrush" Value="#0284C7" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-            <!-- Dil Seçimi -->
-            <Border Background="#0F172A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Dil / Language" FontWeight="SemiBold" FontSize="14" />
-                        <TextBlock Text="20 Avrupa dili (anında değişir)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
-                    </StackPanel>
-                    <ComboBox x:Name="LanguageComboBox"
-                              Grid.Column="1"
-                              Width="140"
-                              Padding="8,6"
-                              VerticalAlignment="Center"
-                              DisplayMemberPath="NativeName"
-                              SelectedValuePath="Code"
-                              SelectionChanged="LanguageComboBox_SelectionChanged" />
-                </Grid>
-            </Border>
+        <Style x:Key="SettingsTabItemStyle" TargetType="TabItem">
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="16,9" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabBd" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent"
+                                Padding="{TemplateBinding Padding}" Margin="0,0,6,0">
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabBd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="TabBd" Property="Background" Value="#162235" />
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
-            <!-- Yazılım Güncelleme -->
-            <Border Background="#0F172A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                        <TextBlock Text="Yazılım Güncelleme" FontWeight="SemiBold" FontSize="14" />
-                        <TextBlock x:Name="UpdateStatusText" Text="Mevcut sürüm: v0.9.0" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <Button x:Name="UpdateActionButton"
-                            Grid.Column="1"
-                            Content="Güncelleme Denetle"
-                            Style="{StaticResource PrimaryButton}"
-                            VerticalAlignment="Center"
-                            Click="UpdateActionButton_Click" />
-                </Grid>
-            </Border>
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-            <!-- Yönetici Parolası -->
-            <Border Background="#0F172A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                        <TextBlock Text="{Binding [HeaderChangePassword], Source={x:Static loc:LocalizationService.Instance}}" FontWeight="SemiBold" FontSize="14" />
-                        <TextBlock Text="Yönetim paneli giriş parolasını güncelleyin" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
-                    </StackPanel>
-                    <Button Grid.Column="1"
-                            Content="{Binding [HeaderChangePassword], Source={x:Static loc:LocalizationService.Instance}}"
-                            Style="{StaticResource SecondaryButton}"
-                            VerticalAlignment="Center"
-                            Click="ChangePasswordButton_Click" />
-                </Grid>
-            </Border>
-
-            <!-- Sistem Tepsisi Başlangıç -->
-            <Border Background="#0F172A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,16">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                        <TextBlock Text="Başlangıçta Sistem Tepsisi" FontWeight="SemiBold" FontSize="14" />
-                        <TextBlock Text="Windows açıldığında simge tepside otomatik görünür" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <Button Grid.Column="1"
-                            Content="Etkinleştir"
-                            Style="{StaticResource SecondaryButton}"
-                            VerticalAlignment="Center"
-                            Click="EnableTrayStartupButton_Click" />
-                </Grid>
-            </Border>
-
-            <Button Content="Kapat"
-                    Style="{StaticResource SecondaryButton}"
-                    HorizontalAlignment="Right"
-                    MinWidth="100"
-                    Click="CloseButton_Click" />
+        <!-- Üst Başlık -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="2,0,0,14">
+            <Path Width="22" Height="22" Stretch="Uniform" Fill="{StaticResource AccentBrush}" Margin="0,0,10,0"
+                  Data="M19.14,12.94C19.18,12.64 19.2,12.33 19.2,12C19.2,11.68 19.18,11.36 19.13,11.06L21.16,9.48C21.34,9.34 21.39,9.07 21.28,8.87L19.36,5.55C19.24,5.33 18.99,5.26 18.77,5.33L16.38,6.29C15.88,5.91 15.35,5.59 14.76,5.35L14.4,2.81C14.36,2.57 14.16,2.4 13.92,2.4H10.08C9.84,2.4 9.65,2.57 9.61,2.81L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33C5.02,5.25 4.77,5.33 4.65,5.55L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48L4.89,11.06C4.84,11.36 4.8,11.69 4.8,12C4.8,12.31 4.82,12.64 4.87,12.94L2.84,14.52C2.66,14.66 2.61,14.93 2.72,15.13L4.64,18.45C4.76,18.67 5.01,18.74 5.23,18.67L7.62,17.71C8.12,18.09 8.65,18.41 9.24,18.65L9.6,21.19C9.65,21.43 9.84,21.6 10.08,21.6H13.92C14.16,21.6 14.36,21.43 14.39,21.19L14.75,18.65C15.34,18.41 15.88,18.09 16.37,17.71L18.76,18.67C18.98,18.75 19.23,18.67 19.35,18.45L21.27,15.13C21.39,14.91 21.34,14.66 21.15,14.52L19.14,12.94M12,15.6C10.02,15.6 8.4,13.98 8.4,12C8.4,10.02 10.02,8.4 12,8.4C13.98,8.4 15.6,10.02 15.6,12C15.6,13.98 13.98,15.6 12,15.6Z" />
+            <TextBlock Text="Ayarlar ve Kullanım Kılavuzu" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
         </StackPanel>
-    </Border>
+
+        <!-- Sekmeler -->
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
+            <!-- SEKME 1: GENEL AYARLAR -->
+            <TabItem Header="Genel Ayarlar" Style="{StaticResource SettingsTabItemStyle}">
+                <Border Margin="0,12,0,0" Padding="18" Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <!-- Dil Seçimi -->
+                            <Border Background="#0F172A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Dil / Language" FontWeight="SemiBold" FontSize="14" />
+                                        <TextBlock Text="20 Avrupa dili (anında değişir)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="LanguageComboBox"
+                                              Grid.Column="1"
+                                              Width="160"
+                                              Padding="8,6"
+                                              VerticalAlignment="Center"
+                                              DisplayMemberPath="NativeName"
+                                              SelectedValuePath="Code"
+                                              SelectionChanged="LanguageComboBox_SelectionChanged" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Yazılım Güncelleme -->
+                            <Border Background="#0F172A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Yazılım Güncelleme" FontWeight="SemiBold" FontSize="14" />
+                                        <TextBlock x:Name="UpdateStatusText" Text="Mevcut sürüm: v0.9.2" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button x:Name="UpdateActionButton"
+                                            Grid.Column="1"
+                                            Content="Güncelleme Denetle"
+                                            Style="{StaticResource PrimaryButton}"
+                                            VerticalAlignment="Center"
+                                            Click="UpdateActionButton_Click" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Yönetici Parolası -->
+                            <Border Background="#0F172A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding [HeaderChangePassword], Source={x:Static loc:LocalizationService.Instance}}" FontWeight="SemiBold" FontSize="14" />
+                                        <TextBlock Text="Yönetim paneli ve kaldırma işlemi parolasını güncelleyin" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Content="{Binding [HeaderChangePassword], Source={x:Static loc:LocalizationService.Instance}}"
+                                            Style="{StaticResource SecondaryButton}"
+                                            VerticalAlignment="Center"
+                                            Click="ChangePasswordButton_Click" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Başlangıçta Sistem Tepsisi (Aktif=Yeşil, Pasif=Normal) -->
+                            <Border x:Name="TrayStartupCard" Background="#0F172A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse x:Name="TrayStatusDot" Width="9" Height="9" Fill="#64748B" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="Başlangıçta Sistem Tepsisi" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock x:Name="TrayStartupStatusText"
+                                                   Text="Windows açıldığında simge tepside otomatik görünür"
+                                                   FontSize="12"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TrayStartupButton"
+                                            Grid.Column="1"
+                                            Content="Etkinleştir"
+                                            MinWidth="112"
+                                            Style="{StaticResource SecondaryButton}"
+                                            VerticalAlignment="Center"
+                                            Click="TrayStartupButton_Click" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </TabItem>
+
+            <!-- SEKME 2: GÖRSELLİ KULLANIM KILAVUZU -->
+            <TabItem Header="Görselli Kullanım Kılavuzu" Style="{StaticResource SettingsTabItemStyle}">
+                <Border Margin="0,12,0,0" Padding="16" Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Ana ekrandaki 5 bölümün nasıl hazırlanacağını adım adım inceleyin. Başlıklara tıklayarak açıp kapatabilirsiniz."
+                                       FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                                <Button Content="Tümünü Aç" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Margin="0,0,6,0" Click="ExpandAllGuides_Click" />
+                                <Button Content="Tümünü Kapat" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Click="CollapseAllGuides_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                            <StackPanel x:Name="GuideStackPanel">
+
+                                <!-- 1. KORUNACAK SÜRÜCÜLER -->
+                                <Expander x:Name="GuideExpander1" Style="{StaticResource GuideExpanderStyle}" IsExpanded="True">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Background="#0284C7" CornerRadius="6" Width="24" Height="24" Margin="0,0,10,0">
+                                                <TextBlock Text="1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="Korunacak Sürücüler" FontWeight="Bold" FontSize="14" />
+                                                <TextBlock Text="Sistem diskini (C:) veya diğer sürücüleri koruma altına alma ve dondurma" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <!-- Görsel Şema 1 -->
+                                        <Border Background="#0B1220" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <!-- Adım 1 Görseli -->
+                                                <Border Grid.Column="0" Background="#162235" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Background="#0F172A" CornerRadius="6" Width="34" Height="34" Margin="0,0,8,0">
+                                                            <TextBlock Text="C:" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock Text="Ana (C:) [NTFS]" FontWeight="SemiBold" FontSize="12" />
+                                                            <TextBlock Text="Korunacak disk" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                        </StackPanel>
+                                                        <Border Grid.Column="2" Background="#16A34A" CornerRadius="6" Padding="8,4" VerticalAlignment="Center">
+                                                            <TextBlock Text="Korumaya Al" FontSize="10.5" FontWeight="SemiBold" Foreground="White" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+
+                                                <TextBlock Grid.Column="1" Text="➜" FontSize="18" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="10,0" />
+
+                                                <!-- Adım 2 Görseli -->
+                                                <Border Grid.Column="2" Background="#162235" BorderBrush="#16A34A" BorderThickness="1" CornerRadius="8" Padding="10">
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                            <Ellipse Width="8" Height="8" Fill="#22C55E" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                            <TextBlock Text="Üst Durum Kartı" FontSize="11.5" FontWeight="SemiBold" />
+                                                        </StackPanel>
+                                                        <Border Background="#16A34A" CornerRadius="6" Padding="10,5" HorizontalAlignment="Left">
+                                                            <TextBlock Text="Korumayı Etkinleştir (Dondur)" FontSize="10.5" FontWeight="SemiBold" Foreground="White" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+
+                                        <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="20" Foreground="#E2E8F0">
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">1.</Run> Korumak istediğiniz sürücünün (genellikle <Run FontWeight="SemiBold">C:</Run>) yanındaki <Run FontWeight="SemiBold" Foreground="#4ADE80">Korumaya Al</Run> düğmesine tıklayın.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">2.</Run> Akıllı Kalkan modunda sistem ilk defa temel (referans) kopyayı kaydeder; UWF modunda sürücü koruma listesine eklenir.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">3.</Run> Üst karttaki <Run FontWeight="SemiBold" Foreground="#4ADE80">Korumayı Etkinleştir (Dondur)</Run> düğmesine tıklayın ve bilgisayarı yeniden başlatın.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">4.</Run> Artık bilgisayar her açıldığında masaüstü gelmeden önceki temiz hâline otomatik olarak döner.
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- 2. HARİÇ TUTULAN KLASÖRLER -->
+                                <Expander x:Name="GuideExpander2" Style="{StaticResource GuideExpanderStyle}">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Background="#0284C7" CornerRadius="6" Width="24" Height="24" Margin="0,0,10,0">
+                                                <TextBlock Text="2" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="Hariç Tutulan Klasörler" FontWeight="Bold" FontSize="14" />
+                                                <TextBlock Text="Yeniden başlatmada silinmemesi gereken kalıcı klasörleri belirleme" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <!-- Görsel Şema 2 -->
+                                        <Border Background="#0B1220" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <Border Background="#162235" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,6">
+                                                        <DockPanel>
+                                                            <Border DockPanel.Dock="Right" Background="#0369A1" CornerRadius="4" Padding="6,2">
+                                                                <TextBlock Text="Dondurulmuş" FontSize="10" Foreground="White" />
+                                                            </Border>
+                                                            <TextBlock Text="📁 C:\ (Tüm sistem sıfırlanır)" FontSize="11.5" VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                    </Border>
+                                                    <Border Background="#142921" BorderBrush="#16A34A" BorderThickness="1" CornerRadius="6" Padding="8,6">
+                                                        <DockPanel>
+                                                            <Border DockPanel.Dock="Right" Background="#16A34A" CornerRadius="4" Padding="6,2">
+                                                                <TextBlock Text="Kalıcı (Hariç)" FontSize="10" Foreground="White" />
+                                                            </Border>
+                                                            <TextBlock Text="📂 C:\OgretmenDosyalari" FontSize="11.5" Foreground="#BBF7D0" VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                    </Border>
+                                                </StackPanel>
+                                                <Border Grid.Column="1" Background="#0284C7" CornerRadius="6" Padding="10,6" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="+ Klasör Ekle" FontSize="11" FontWeight="SemiBold" Foreground="White" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+
+                                        <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="20" Foreground="#E2E8F0">
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">1.</Run> <Run FontWeight="SemiBold">Hariç Tutulan Klasörler</Run> sekmesine geçin.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">2.</Run> Öğrenci ödevleri, öğretmen belgeleri veya antivirüs veritabanı gibi silinmesini istemediğiniz klasör yolunu yazın ya da <Run FontWeight="SemiBold" Foreground="#38BDF8">Gözat</Run> ile seçin.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">3.</Run> <Run FontWeight="SemiBold" Foreground="#4ADE80">Ekle</Run> düğmesine basın; bu klasöre kaydedilen dosyalar bilgisayar yeniden başlasa bile korunur.
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- 3. ÖNBELLEK (OVERLAY) AYARLARI -->
+                                <Expander x:Name="GuideExpander3" Style="{StaticResource GuideExpanderStyle}">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Background="#0284C7" CornerRadius="6" Width="24" Height="24" Margin="0,0,10,0">
+                                                <TextBlock Text="3" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="Önbellek (Overlay) Ayarları" FontWeight="Bold" FontSize="14" />
+                                                <TextBlock Text="Geçici değişikliklerin tutulacağı RAM veya Disk önbellek boyutunu ayarlama" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <!-- Görsel Şema 3 -->
+                                        <Border Background="#0B1220" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" Background="#162235" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,6,0">
+                                                        <StackPanel>
+                                                            <TextBlock Text="⚡ RAM Önbellek (Önerilen)" FontSize="11.5" FontWeight="SemiBold" Foreground="#38BDF8" />
+                                                            <TextBlock Text="En yüksek hız • 1024 - 2048 MB" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Grid.Column="1" Background="#162235" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="8" Margin="6,0,0,0">
+                                                        <StackPanel>
+                                                            <TextBlock Text="💾 Disk Önbellek" FontSize="11.5" FontWeight="SemiBold" />
+                                                            <TextBlock Text="Büyük dosya indirilen PC'ler • 4096 MB+" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                                <Border Background="#1E293B" Height="10" CornerRadius="5">
+                                                    <Border Background="#38BDF8" Width="210" HorizontalAlignment="Left" CornerRadius="5" />
+                                                </Border>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="20" Foreground="#E2E8F0">
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">1.</Run> Bu bölüm UWF tam disk koruması aktif olan Windows Education/Enterprise sürümlerinde geçerlidir (Akıllı Kalkan modunda ek ayar gerekmez).<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">2.</Run> Günlük kullanım için <Run FontWeight="SemiBold">RAM</Run> tipini seçip <Run FontWeight="SemiBold">1024 MB</Run> (8 GB+ RAM varsa <Run FontWeight="SemiBold">2048 MB</Run>) belirleyin.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">3.</Run> <Run FontWeight="SemiBold" Foreground="#4ADE80">Ayarları Uygula</Run> düğmesine tıklayın; yeni önbellek boyutu bir sonraki yeniden başlatmada devreye girer.
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- 4. SINIF YÖNETİMİ (LAN) -->
+                                <Expander x:Name="GuideExpander4" Style="{StaticResource GuideExpanderStyle}">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Background="#0284C7" CornerRadius="6" Width="24" Height="24" Margin="0,0,10,0">
+                                                <TextBlock Text="4" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="Sınıf Yönetimi (LAN)" FontWeight="Bold" FontSize="14" />
+                                                <TextBlock Text="Öğretmen bilgisayarından tüm sınıf bilgisayarlarını ağ üzerinden yönetme" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <!-- Görsel Şema 4 -->
+                                        <Border Background="#0B1220" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Background="#0C4A6E" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                                                    <StackPanel>
+                                                        <TextBlock Text="🖥 Öğretmen PC" FontSize="11.5" FontWeight="Bold" Foreground="White" />
+                                                        <TextBlock Text="Ağı Tara • Toplu Komut" FontSize="10" Foreground="#BAE6FD" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,0">
+                                                    <TextBlock Text="━━ HMAC Şifreli LAN ━━▶" FontSize="11" Foreground="#38BDF8" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="Aynı Ağ Güvenlik Anahtarı" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <Border Background="#162235" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,4">
+                                                        <TextBlock Text="💻 Öğrenci PC-01  [Donuk]" FontSize="10.5" Foreground="#4ADE80" />
+                                                    </Border>
+                                                    <Border Background="#162235" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="8,4">
+                                                        <TextBlock Text="📺 Akıllı Tahta   [Donuk]" FontSize="10.5" Foreground="#4ADE80" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                        <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="20" Foreground="#E2E8F0">
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">1.</Run> Tüm öğrenci bilgisayarlarında ve öğretmen bilgisayarında aynı <Run FontWeight="SemiBold">Ağ Güvenlik Anahtarı</Run>nı girip kaydedin.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">2.</Run> Öğrenci bilgisayarlarında <Run FontWeight="SemiBold" Foreground="#4ADE80">Yerel Ağ Ajanını Kur</Run> düğmesine tıklayarak arka plan ajanını etkinleştirin.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">3.</Run> Öğretmen bilgisayarında <Run FontWeight="SemiBold" Foreground="#38BDF8">Ağı Tara</Run> düğmesine basın; listelenen tüm bilgisayarları tek tıkla dondurabilir, çözebilir veya yeniden başlatabilirsiniz.
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- 5. BAKIM VE USB KİLİDİ -->
+                                <Expander x:Name="GuideExpander5" Style="{StaticResource GuideExpanderStyle}">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Background="#0284C7" CornerRadius="6" Width="24" Height="24" Margin="0,0,10,0">
+                                                <TextBlock Text="5" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="Bakım ve USB Kilidi" FontWeight="Bold" FontSize="14" />
+                                                <TextBlock Text="Tek seferlik çözme, haftalık bakım zamanlaması ve USB bellek kilidi" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <!-- Görsel Şema 5 -->
+                                        <Border Background="#0B1220" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Background="#162235" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                                    <StackPanel>
+                                                        <TextBlock Text="🕒 Bakım Zamanlayıcısı" FontSize="11.5" FontWeight="SemiBold" Foreground="#FBBF24" />
+                                                        <TextBlock Text="Tek Seferlik Çözme veya" FontSize="10.5" Foreground="#E2E8F0" Margin="0,3,0,0" />
+                                                        <TextBlock Text="Cuma 17:00 → 18:00 (Otomatik Dondur)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="1" Background="#162235" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="8" Padding="10" Margin="6,0,0,0">
+                                                    <StackPanel>
+                                                        <TextBlock Text="🔒 USB Depolama Kilidi" FontSize="11.5" FontWeight="SemiBold" Foreground="#F87171" />
+                                                        <TextBlock Text="Flash bellekler engellenir" FontSize="10.5" Foreground="#E2E8F0" Margin="0,3,0,0" />
+                                                        <TextBlock Text="Klavye ve fare normal çalışır" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+
+                                        <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="20" Foreground="#E2E8F0">
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">1.</Run> <Run FontWeight="SemiBold">Tek Seferlik Çözme:</Run> Yeni bir program kuracağınız zaman kullanın; sistem bir açılış için çözülür ve kurulumdan sonraki yeniden başlatmada otomatik olarak tekrar donar.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">2.</Run> <Run FontWeight="SemiBold">Haftalık Bakım:</Run> Belirlediğiniz gün ve saat aralığında Windows güncellemeleri için koruma otomatik açılır, süre bitince yeniden dondurulur.<LineBreak/>
+                                            <Run FontWeight="SemiBold" Foreground="#38BDF8">3.</Run> <Run FontWeight="SemiBold">USB Kilidi:</Run> Tek tıkla USB belleklerin (flash disk) okunmasını engelleyebilirsiniz; klavye, fare ve yazıcılar etkilenmez.
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Expander>
+
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </TabItem>
+        </TabControl>
+
+        <!-- Alt Kapat Düğmesi -->
+        <Button Grid.Row="2"
+                Content="Kapat"
+                Style="{StaticResource SecondaryButton}"
+                HorizontalAlignment="Right"
+                MinWidth="110"
+                Margin="0,14,0,0"
+                Click="CloseButton_Click" />
+    </Grid>
 </Window>

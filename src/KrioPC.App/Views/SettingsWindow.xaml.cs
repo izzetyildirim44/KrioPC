@@ -13,11 +13,14 @@ namespace KrioPC.App.Views;
 
 public partial class SettingsWindow : Window
 {
+    private const string TrayTaskName = "KrioPC_Tepsi_Baslangic";
+
     private readonly SettingsService _settingsService;
     private readonly Action<string> _onLanguageChanged;
     private readonly Func<Task> _onCheckUpdatesRequested;
     private readonly Action _onChangePasswordRequested;
     private bool _initializing = true;
+    private bool _trayStartupActive;
 
     public SettingsWindow(
         SettingsService settingsService,
@@ -46,6 +49,52 @@ public partial class SettingsWindow : Window
         else
         {
             UpdateStatusText.Text = $"Mevcut sürüm: v{currentVer}";
+        }
+
+        RefreshTrayStartupUi();
+    }
+
+    private static bool QueryTrayStartupTask()
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo
+            {
+                FileName = "schtasks.exe",
+                Arguments = $"/Query /TN \"{TrayTaskName}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            });
+            p?.WaitForExit(5_000);
+            return p?.ExitCode == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void RefreshTrayStartupUi()
+    {
+        _trayStartupActive = QueryTrayStartupTask();
+
+        if (_trayStartupActive)
+        {
+            TrayStartupButton.Style = (Style)FindResource("SuccessButton");
+            TrayStartupButton.Content = "Aktif";
+            TrayStatusDot.Fill = (System.Windows.Media.Brush)FindResource("SuccessBrush");
+            TrayStartupCard.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
+            TrayStartupStatusText.Text = "Aktif — Windows açıldığında simge tepside otomatik görünür (kapatmak için tıklayın).";
+        }
+        else
+        {
+            TrayStartupButton.Style = (Style)FindResource("SecondaryButton");
+            TrayStartupButton.Content = "Etkinleştir";
+            TrayStatusDot.Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139));
+            TrayStartupCard.BorderBrush = (System.Windows.Media.Brush)FindResource("CardBorderBrush");
+            TrayStartupStatusText.Text = "Pasif — Windows açıldığında tepside otomatik başlamaz.";
         }
     }
 
@@ -83,7 +132,7 @@ public partial class SettingsWindow : Window
         _onChangePasswordRequested();
     }
 
-    private void EnableTrayStartupButton_Click(object sender, RoutedEventArgs e)
+    private void TrayStartupButton_Click(object sender, RoutedEventArgs e)
     {
         string serviceExe = Path.Combine(AppContext.BaseDirectory, "KrioPC.Service.exe");
         if (!File.Exists(serviceExe))
@@ -92,22 +141,39 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        string arg = _trayStartupActive ? "--uninstall-tray" : "--install-tray";
         using var p = Process.Start(new ProcessStartInfo
         {
             FileName = serviceExe,
-            Arguments = "--install-tray",
+            Arguments = arg,
             UseShellExecute = false,
             CreateNoWindow = true
         });
         p?.WaitForExit(15_000);
 
-        MessageBox.Show(
-            p?.ExitCode == 0
-                ? "KrioPC artık Windows açıldığında otomatik olarak sistem tepsisinde başlayacaktır."
-                : "Başlangıç görevi eklenemedi. Uygulamanın yönetici olarak çalıştığından emin olun.",
-            "KrioPC",
-            MessageBoxButton.OK,
-            p?.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        RefreshTrayStartupUi();
+
+        if (p?.ExitCode != 0)
+        {
+            MessageBox.Show(
+                "Başlangıç görevi güncellenemedi. Uygulamanın yönetici olarak çalıştığından emin olun.",
+                "KrioPC",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private void ExpandAllGuides_Click(object sender, RoutedEventArgs e) => SetAllGuidesExpanded(true);
+
+    private void CollapseAllGuides_Click(object sender, RoutedEventArgs e) => SetAllGuidesExpanded(false);
+
+    private void SetAllGuidesExpanded(bool expanded)
+    {
+        foreach (object child in GuideStackPanel.Children)
+        {
+            if (child is Expander exp)
+                exp.IsExpanded = expanded;
+        }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
