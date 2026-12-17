@@ -25,7 +25,9 @@ Desktop.ini
 # Üretilen kurulum paketleri (Git deposunu şişirmemek için hariç tutulur)
 KrioPC_Kurulum_*.exe
 
-# Gizli lisans imzalama anahtarları (ASLA GitHub'a gönderilmez!)
+# Gizli lisans ve kod imzalama anahtarları (ASLA GitHub'a gönderilmez!)
 private-keys/
 *.pem
 *.key
+*.pfx
+*.p12

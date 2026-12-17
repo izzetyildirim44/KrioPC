@@ -53,7 +53,13 @@ dotnet build KrioPC.sln --configuration Release
 # Tüm testleri çalıştır
 dotnet test KrioPC.sln --configuration Release
 
-# Kurulum sihirbazını (KrioPC_Kurulum_v0.4.0.exe) oluştur:
+# Kurulum sihirbazını (KrioPC_Kurulum_v0.6.0.exe) oluştur:
 # (Bilgisayarda Inno Setup 6 kurulu değilse önce: winget install JRSoftware.InnoSetup)
 powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
+
+# Kod imzalama sertifikası (.pfx) ile dijital imzalı kurulum paketi üret:
+powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1 -PfxPath ".\private-keys\cert.pfx" -PfxPassword "PAROLA"
+
+# Yalnızca okul içi laboratuvarlar için yerel kod imzalama sertifikası oluştur:
+powershell -ExecutionPolicy Bypass -File .\scripts\create-school-cert.ps1
 ```
