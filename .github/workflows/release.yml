@@ -12,6 +12,9 @@ permissions:
 jobs:
   build-and-release:
     runs-on: windows-latest
+    env:
+      SIGNPATH_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      SIGNPATH_ORG: ${{ secrets.SIGNPATH_ORG_ID }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -49,7 +52,7 @@ jobs:
           "INSTALLER_NAME=$($installer.Name)" >> $env:GITHUB_ENV
 
       - name: Sign Installer with SignPath Foundation (when configured)
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.SIGNPATH_ORG_ID != '' }}
+        if: env.SIGNPATH_TOKEN != '' && env.SIGNPATH_ORG != ''
         uses: SignPath/github-action-submit-signing-request@v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
