@@ -81,12 +81,27 @@ if ($ShouldSign -and $installerFiles) {
 }
 
 $webDir = Join-Path $RepoRoot "web\evrakhane-kriopc"
+
+# 5. Yalnızca değişen dosyalar için yerinde güncelleme yama paketi (.zip) üret
+$issContent = Get-Content $issPath -Raw
+$verMatch = [regex]::Match($issContent, '#define\s+MyAppVersion\s+"([^"]+)"')
+$appVer = if ($verMatch.Success) { $verMatch.Groups[1].Value } else { "0.8.0" }
+$patchZipPath = Join-Path $installerDir "KrioPC_Patch_v$appVer.zip"
+if (Test-Path $patchZipPath) { Remove-Item $patchZipPath -Force }
+Compress-Archive -Path @(
+    (Join-Path $RepoRoot "out\publish\KrioPC.App.exe"),
+    (Join-Path $RepoRoot "out\publish\KrioPC.Service.exe")
+) -DestinationPath $patchZipPath -CompressionLevel Optimal
+
 $installerFiles | ForEach-Object {
     Copy-Item $_.FullName (Join-Path $RepoRoot $_.Name) -Force
     if (Test-Path $webDir) {
         Copy-Item $_.FullName (Join-Path $webDir $_.Name) -Force
     }
 }
+if (Test-Path $webDir) {
+    Copy-Item $patchZipPath (Join-Path $webDir (Split-Path $patchZipPath -Leaf)) -Force
+}
 
-Write-Host "`nKurulum sihirbazı hazır (ana dizine ve web/evrakhane-kriopc klasörüne kopyalandı):" -ForegroundColor Green
-$installerFiles | Format-Table Name, @{Label="Boyut (MB)"; Expression={[math]::Round($_.Length / 1MB, 2)}} -AutoSize
+Write-Host "`nKurulum sihirbazı ve yerinde yama paketi hazır:" -ForegroundColor Green
+Get-ChildItem $installerDir | Format-Table Name, @{Label="Boyut (MB)"; Expression={[math]::Round($_.Length / 1MB, 2)}} -AutoSize

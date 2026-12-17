@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using KrioPC.App.Services;
 using KrioPC.App.Views;
 using KrioPC.Core.Localization;
@@ -29,6 +31,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<AgentStatusDto> _lanAgents = [];
     private LanAgentServer? _lanAgentServer;
     private ProtectionOverview? _currentOverview;
+    private UpdateManifest? _pendingUpdate;
     private bool _isExplicitExit;
     private bool _hasShownTrayBalloon;
     private bool _isUnlockPromptOpen;
@@ -60,7 +63,11 @@ public partial class MainWindow : Window
 
         if (!startMinimized)
         {
-            Loaded += async (_, _) => await RefreshStateAsync();
+            Loaded += async (_, _) =>
+            {
+                await RefreshStateAsync();
+                _ = CheckForUpdatesSilentlyAsync();
+            };
         }
     }
 
@@ -71,6 +78,7 @@ public partial class MainWindow : Window
     {
         _hotkeyService.Register(this);
         await RefreshStateAsync();
+        _ = CheckForUpdatesSilentlyAsync();
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -215,41 +223,116 @@ public partial class MainWindow : Window
         OverlayTypeComboBox.SelectedIndex = overview.Overlay.OverlayType.Equals("Disk", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
     }
 
+    private async Task CheckForUpdatesSilentlyAsync()
+    {
+        try
+        {
+            string manifestUrl = _settingsService.Load().UpdateManifestUrl;
+            UpdateCheckResult check = await _updateService.CheckForUpdatesAsync(manifestUrl);
+            if (check.Success && check.UpdateAvailable && check.Latest is not null)
+            {
+                _pendingUpdate = check.Latest;
+                Dispatcher.Invoke(() => ActivateGreenPulseUpdateButton(check.Latest.Version));
+            }
+        }
+        catch
+        {
+            // Arka plan kontrolünde ağ hatası sessizce yok sayılır
+        }
+    }
+
+    private void ActivateGreenPulseUpdateButton(string latestVersion)
+    {
+        CheckUpdatesButton.Content = $"Güncelleme (v{latestVersion})";
+        CheckUpdatesButton.ToolTip = $"Yeni sürüm hazır (v{latestVersion}). Yalnızca değişen dosyaları hızlıca güncellemek için tıklayın.";
+
+        var pulseBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
+        var animation = new ColorAnimation
+        {
+            From = System.Windows.Media.Color.FromRgb(22, 163, 74),
+            To = System.Windows.Media.Color.FromRgb(74, 222, 128),
+            Duration = new Duration(TimeSpan.FromMilliseconds(750)),
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever
+        };
+
+        pulseBrush.BeginAnimation(SolidColorBrush.ColorProperty, animation);
+        CheckUpdatesButton.Background = pulseBrush;
+        FooterStatusText.Text = $"Yeni sürüm mevcut: v{latestVersion} — güncellemek için yeşil düğmeye tıklayın.";
+    }
+
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
     {
-        SetBusy(true, "Güncellemeler denetleniyor...");
-        string manifestUrl = _settingsService.Load().UpdateManifestUrl;
-        UpdateCheckResult check = await _updateService.CheckForUpdatesAsync(manifestUrl);
-        SetBusy(false, check.Message);
+        UpdateManifest? latest = _pendingUpdate;
+        string headerMsg;
 
-        if (!check.Success)
+        if (latest is null)
         {
-            MessageBox.Show(check.Message, "KrioPC — Güncelleme", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            SetBusy(true, "Güncellemeler denetleniyor...");
+            string manifestUrl = _settingsService.Load().UpdateManifestUrl;
+            UpdateCheckResult check = await _updateService.CheckForUpdatesAsync(manifestUrl);
+            SetBusy(false, check.Message);
+
+            if (!check.Success)
+            {
+                MessageBox.Show(check.Message, "KrioPC — Güncelleme", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!check.UpdateAvailable || check.Latest is null)
+            {
+                MessageBox.Show(check.Message, "KrioPC — Güncelleme", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            latest = check.Latest;
+            _pendingUpdate = latest;
+            ActivateGreenPulseUpdateButton(latest.Version);
+            headerMsg = check.Message;
+        }
+        else
+        {
+            headerMsg = $"Yeni sürüm mevcut: v{latest.Version}";
         }
 
-        if (!check.UpdateAvailable || check.Latest is null)
-        {
-            MessageBox.Show(check.Message, "KrioPC — Güncelleme", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
+        string modeHint = latest.HasPatchPackage
+            ? "Kurulum sihirbazı açılmadan yalnızca değişen dosyalar güncellenip uygulama otomatik yeniden başlatılacaktır."
+            : "Güncelleme arka planda sessizce uygulanacaktır.";
 
-        string prompt = $"{check.Message}\n\nDeğişiklikler:\n{check.Latest.ReleaseNotes}\n\nGüncelleme şimdi indirilsin ve kurulsun mu?";
+        string prompt = $"{headerMsg}\n\nDeğişiklikler:\n{latest.ReleaseNotes}\n\n{modeHint}\n\nŞimdi güncellensin mi?";
         if (MessageBox.Show(prompt, "KrioPC — Yeni Sürüm Mevcut", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        SetBusy(true, "Güncelleme indiriliyor ve SHA-256 doğrulanıyor...");
         var progress = new Progress<double>(pct => FooterStatusText.Text = $"Güncelleme indiriliyor... %{pct:F0}");
-        var (ok, msg, path) = await _updateService.DownloadAndVerifyUpdateAsync(check.Latest, progress);
-        SetBusy(false, msg);
 
-        if (!ok || string.IsNullOrWhiteSpace(path))
+        if (latest.HasPatchPackage)
         {
-            MessageBox.Show(msg, "KrioPC — Güncelleme Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+            SetBusy(true, "Yama paketi indiriliyor ve SHA-256 doğrulanıyor...");
+            var (ok, msg, scriptPath) = await _updateService.DownloadAndPreparePatchAsync(latest, progress);
+            SetBusy(false, msg);
+
+            if (!ok || string.IsNullOrWhiteSpace(scriptPath))
+            {
+                MessageBox.Show(msg, "KrioPC — Güncelleme Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            UpdateService.LaunchPatchUpdater(scriptPath);
+            ExitApplication();
             return;
         }
 
-        UpdateService.LaunchInstaller(path);
+        SetBusy(true, "Güncelleme indiriliyor ve SHA-256 doğrulanıyor...");
+        var (dlOk, dlMsg, installerPath) = await _updateService.DownloadAndVerifyUpdateAsync(latest, progress);
+        SetBusy(false, dlMsg);
+
+        if (!dlOk || string.IsNullOrWhiteSpace(installerPath))
+        {
+            MessageBox.Show(dlMsg, "KrioPC — Güncelleme Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        UpdateService.LaunchInstaller(installerPath, silent: true);
         ExitApplication();
     }
 

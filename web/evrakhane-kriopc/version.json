@@ -1,7 +1,9 @@
 {
-    "version":  "0.7.2",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.7.2.exe",
-    "sha256":  "9B2D245FD0FC1750130A040BF904E330EA8A17751632D45D6DF7490AAD6D5DDB",
-    "releaseNotes":  "Windows 10/11 Pro Education sürümünde Microsoft UWF kısıtlaması (0x80070005) nedeniyle otomatik Akıllı Kalkan motoru seçimi düzeltildi.",
+    "version":  "0.8.0",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.8.0.exe",
+    "sha256":  "DBF3F9C1CB3BA7D12D22678F009C20E6A26AF99CB9C83448C737E39602A07B86",
+    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.8.0.zip",
+    "patchSha256":  "88EBA80DAB4FA33418F86ED1DD85C0157FE7A40A70206336158F0D4850765E09",
+    "releaseNotes":  "Açılışta arka planda sessiz güncelleme kontrolü, yeşil yanıp sönen güncelleme düğmesi ve kurulum sihirbazı açmadan yalnızca değişen dosyaları güncelleyen hızlı yerinde yama desteği eklendi.",
     "publishedAt":  "2026-12-17"
 }

@@ -22,8 +22,9 @@ Desktop.ini
 # Yerel gizli yapılandırma / test verileri
 *.local.json
 
-# Üretilen kurulum paketleri (Git deposunu şişirmemek için hariç tutulur)
+# Üretilen kurulum ve yama paketleri (Git deposunu şişirmemek için hariç tutulur)
 KrioPC_Kurulum_*.exe
+KrioPC_Patch_*.zip
 
 # Gizli lisans ve kod imzalama anahtarları (ASLA GitHub'a gönderilmez!)
 private-keys/
