@@ -68,19 +68,32 @@ public sealed class LanAgentIntegrationTests
             => Task.FromResult(new OperationResult(true, "Yeniden başlatma simüle edildi."));
     }
 
+    private sealed class FakeUsbStorageService : IUsbStorageService
+    {
+        public bool Locked { get; private set; }
+        public bool IsUsbStorageLocked() => Locked;
+        public OperationResult SetUsbStorageLocked(bool locked)
+        {
+            Locked = locked;
+            return new OperationResult(true, locked ? "USB kilitlendi." : "USB açıldı.");
+        }
+    }
+
     [Fact]
     public async Task LanAgent_Ve_ConsoleClient_YetkiliVeYetkisizKomutlariDogruIslemeli()
     {
         const string secret = "BT_Sinif_Anahtari_2026";
         int freePort = GetFreeTcpPort();
         var fakeEngine = new FakeProtectionEngine();
+        var fakeUsb = new FakeUsbStorageService();
 
         await using var server = new LanAgentServer(
             fakeEngine,
             () => secret,
             httpPort: freePort,
             udpPort: 0,
-            bindLocalhostOnly: true);
+            bindLocalhostOnly: true,
+            usbService: fakeUsb);
 
         server.Start();
 
@@ -106,6 +119,19 @@ public sealed class LanAgentIntegrationTests
         Assert.True(disableRes.Success);
         Assert.False(fakeEngine.FilterEnabled);
         Assert.False(disableRes.Status!.IsProtectedCurrent);
+
+        // 4. Doğru anahtarla 'usb-lock' ve 'usb-unlock' komutları çalışmalı
+        RemoteCommandResponse usbLockRes = await client.SendCommandAsync(
+            "127.0.0.1", freePort, secret, new RemoteCommandRequest { Action = "usb-lock" });
+        Assert.True(usbLockRes.Success);
+        Assert.True(fakeUsb.Locked);
+        Assert.True(usbLockRes.Status!.IsUsbLocked);
+
+        RemoteCommandResponse usbUnlockRes = await client.SendCommandAsync(
+            "127.0.0.1", freePort, secret, new RemoteCommandRequest { Action = "usb-unlock" });
+        Assert.True(usbUnlockRes.Success);
+        Assert.False(fakeUsb.Locked);
+        Assert.False(usbUnlockRes.Status!.IsUsbLocked);
     }
 
     private static int GetFreeTcpPort()

@@ -1,4 +1,4 @@
-# KrioPC Teknik Mimari (v0.3)
+# KrioPC Teknik Mimari (v0.4)
 
 ## 1. Genel Bakış
 
@@ -15,27 +15,29 @@ KrioPC, Windows 10 ve Windows 11'in tüm sürümlerinde güvenle çalışacak bi
 * **`WindowsEditionDetector`:** Kayıt defteri üzerinden Windows 10/11 sürümünü ve UWF uyumluluğunu belirler.
 * **`UwfProtectionEngine` ve `UwfOutputParser`:** `uwfmgr.exe` ve `dism.exe` işlemlerini yürütür; İngilizce ve Türkçe komut çıktılarını ayrıştırır.
 * **`SmartShieldEngine`:** Korunan klasörlerin SHA-256 anahtarlı temiz referans kopyasını alır ve istisna yollarına dokunmadan fark tabanlı hızlı eşitleme yapar.
+* **`UsbStorageService`:** `HKLM\SYSTEM\CurrentControlSet\Services\USBSTOR` (`Start`: `4` kilitli / `3` açık) üzerinden yalnızca USB depolama aygıtlarını kısıtlar; HID (klavye/fare) aygıtlarına dokunmaz.
+* **`MaintenanceService`:** Tek seferlik çözme (`--auto-refreeze`) ve haftalık bakım takvimi (`--maintenance-start` / `--maintenance-end`) görevlerini yönetir.
 * **`Network` (`NetworkProtocol`, `NetworkSecurity`, `LanAgentServer`, `LanConsoleClient`):**
-  * **TCP `47470`:** `POST /api/command` uç noktası üzerinden imzalı komut iletişimi (`status`, `enable`, `disable`, `restart`, `protect-drive`, `unprotect-drive`).
+  * **TCP `47470`:** `POST /api/command` uç noktası (`status`, `enable`, `disable`, `restart`, `protect-drive`, `unprotect-drive`, `usb-lock`, `usb-unlock`).
   * **UDP `47471`:** `KRIOPC_DISCOVER_V1` yayını ile yerel ağdaki KrioPC ajanlarının otomatik keşfi.
-  * **Güvenlik:** Her istek `X-Krio-Timestamp` ve `X-Krio-Signature` (`HMAC-SHA256(anahtar, timestamp + ":" + gövde)`) başlıklarını taşır; sabit zamanlı karşılaştırma ve `±120` saniye zaman penceresi uygulanır.
-* **`PasswordHasher`:** Rastgele 16 bayt tuz (salt) ile `PBKDF2-SHA256` (100.000 yineleme) özetleme ve sabit zamanlı (`FixedTimeEquals`) doğrulama sağlar.
-* **`SettingsService`:** Yapılandırmayı `C:\ProgramData\KrioPC\settings.json` konumunda saklar.
+  * **Güvenlik:** `HMAC-SHA256` + `±120 sn` zaman penceresi doğrulaması.
+* **`PasswordHasher` ve `SettingsService`:** `PBKDF2-SHA256` (100.000 yineleme) parola koruması ve `C:\ProgramData\KrioPC\settings.json` ayar saklama.
 
 ### `KrioPC.Service`
-* **Açılış Geri Yükleme (`--install` / `--restore`):** Home ve Pro bilgisayarlarda açılışta `SYSTEM` yetkisiyle korunan alanları sıfırlar.
-* **Yerel Ağ Ajanı (`--install-agent` / `--agent`):** Sınıf bilgisayarlarında arka planda `LanAgentServer` çalıştırır ve gerekli TCP/UDP güvenlik duvarı kurallarını otomatik ekler.
+* `--install` / `--restore`: Home ve Pro açılış geri yükleme.
+* `--install-agent` / `--agent`: Yerel ağ ajanı ve güvenlik duvarı kuralları.
+* `--auto-refreeze`: Tek seferlik çözme sonrası korumayı yeniden açma.
+* `--maintenance-start` / `--maintenance-end`: Zamanlı bakım başlatma ve bitirme.
+* `--uninstall-all`: Kaldırma sırasında tüm zamanlanmış görevleri ve güvenlik duvarı kurallarını temizleme.
 
-### `KrioPC.App`
-* Modern koyu temalı WPF yönetim arayüzü.
-* **Sınıf Yönetimi (LAN) Sekmesi:** Öğretmen bilgisayarından tek tıkla sınıf tarama, manuel IP ekleme ve toplu Dondur/Çöz/Yeniden Başlat işlemleri.
-* **`TrayIconService` ve `GlobalHotkeyService`:** Durum renkli sistem tepsisi simgesi ve sistem genelinde `Ctrl+Alt+Shift+K` kısayol dinleyicisi.
-
-### `KrioPC.Core.Tests`
-* `PasswordHasher`, `WindowsEditionDetector`, `UwfOutputParser`, `SmartShieldEngine`, `NetworkSecurity` ve canlı yerel döngü (`127.0.0.1`) `LanAgentServer`/`LanConsoleClient` uçtan uca testlerini içeren 21 testlik xUnit paketi.
+### `KrioPC.App` ve Kurulum Sihirbazı (`installer/KrioPC.iss`)
+* 5 sekmeli modern WPF arayüzü: *Korunacak Sürücüler*, *Hariç Tutulan Klasörler*, *Önbellek (Overlay) Ayarları*, *Sınıf Yönetimi (LAN)*, *Bakım ve USB Kilidi*.
+* `TrayIconService` (durum renkli sistem tepsisi) ve `GlobalHotkeyService` (`Ctrl+Alt+Shift+K`).
+* Inno Setup 6 tabanlı Türkçe kurulum sihirbazı (`installer/KrioPC.iss`).
 
 ## 3. Sürüm Geçmişi
 
 * **v0.1:** UWF çekirdek motoru, temel WPF arayüzü ve parola güvenliği.
-* **v0.2:** Hibrit motor (Windows 10/11 Home–Enterprise tam uyum), `KrioPC.Service`, sistem tepsisi, `Ctrl+Alt+Shift+K` kısayolu, birim testleri ve tek dosya yayınlama betiği.
-* **v0.3 (Mevcut):** HMAC-SHA256 güvenli yerel ağ (LAN) protokolü, UDP otomatik keşif, `KrioPC.Service --agent` modu ve WPF Sınıf Yönetimi (Öğretmen Konsolu) sekmesi.
+* **v0.2:** Hibrit motor (Windows 10/11 Home–Enterprise tam uyum), `KrioPC.Service`, sistem tepsisi, `Ctrl+Alt+Shift+K` kısayolu, birim testleri ve tek dosya yayınlama.
+* **v0.3:** HMAC-SHA256 güvenli yerel ağ (LAN) protokolü, UDP keşif, `KrioPC.Service --agent` modu ve WPF Sınıf Yönetimi sekmesi.
+* **v0.4 (Mevcut):** Tek Seferlik Çözme, Zamanlı Bakım Takvimi, Yerel ve Toplu USB Bellek Kilidi ve Türkçe Inno Setup Kurulum Sihirbazı.

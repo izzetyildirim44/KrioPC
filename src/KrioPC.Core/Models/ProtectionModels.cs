@@ -115,6 +115,17 @@ public sealed record OperationResult(
     string RawOutput = "");
 
 /// <summary>
+/// Haftalık otomatik bakım ve güncelleme takvimi.
+/// </summary>
+public sealed class MaintenanceSchedule
+{
+    public bool Enabled { get; set; }
+    public DayOfWeek DayOfWeek { get; set; } = DayOfWeek.Friday;
+    public string StartTime { get; set; } = "17:00";
+    public int DurationMinutes { get; set; } = 60;
+}
+
+/// <summary>
 /// KrioPC yerel yapılandırma ayarları.
 /// </summary>
 public sealed class KrioSettings
@@ -131,6 +142,8 @@ public sealed class KrioSettings
     public string LanSharedSecret { get; set; } = string.Empty;
     public int LanAgentPort { get; set; } = 47470;
     public List<string> SavedLabHosts { get; set; } = [];
+    public bool PendingOneTimeRefreeze { get; set; }
+    public MaintenanceSchedule Maintenance { get; set; } = new();
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
 
     public bool HasPassword =>

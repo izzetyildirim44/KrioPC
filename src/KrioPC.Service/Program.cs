@@ -6,9 +6,11 @@ using KrioPC.Core.Services;
 namespace KrioPC.Service;
 
 /// <summary>
-/// KrioPC arka plan servisi:
+/// KrioPC arka plan servisi (v0.4):
 /// - Home/Pro sistemlerde açılış geri yükleme (--restore / --install)
 /// - Tüm Windows 10/11 sistemlerde yerel ağ sınıf ajanı (--agent / --install-agent)
+/// - Tek seferlik çözme sonrası otomatik dondurma (--auto-refreeze)
+/// - Zamanlı bakım başlatma ve bitirme (--maintenance-start / --maintenance-end)
 /// </summary>
 internal static class Program
 {
@@ -25,8 +27,12 @@ internal static class Program
             "--uninstall" => UninstallTask(RestoreTaskName, "KrioPC başlangıç geri yükleme görevi kaldırıldı."),
             "--install-agent" => InstallAgentTask(),
             "--uninstall-agent" => UninstallTask(AgentTaskName, "KrioPC yerel ağ ajanı görevi kaldırıldı."),
+            "--uninstall-all" => UninstallAll(),
             "--agent" => await RunLanAgentAsync(),
             "--restore" => RunRestore(),
+            "--auto-refreeze" => await RunAutoRefreezeAsync(),
+            "--maintenance-start" => await RunMaintenanceStartAsync(),
+            "--maintenance-end" => await RunMaintenanceEndAsync(),
             _ => PrintUsage()
         };
     }
@@ -44,6 +50,79 @@ internal static class Program
         catch (Exception ex)
         {
             WriteLog($"Geri yükleme sırasında hata oluştu: {ex.Message}");
+            return 1;
+        }
+    }
+
+    private static async Task<int> RunAutoRefreezeAsync()
+    {
+        try
+        {
+            var settingsService = new SettingsService();
+            KrioSettings settings = settingsService.Load();
+            if (!settings.PendingOneTimeRefreeze)
+                return 0;
+
+            IProtectionEngine engine = ProtectionEngineFactory.CreateAuto(settingsService);
+            OperationResult result = await engine.EnableFilterAsync();
+
+            if (result.Success)
+            {
+                settings.PendingOneTimeRefreeze = false;
+                settingsService.Save(settings);
+                RunCommand("schtasks.exe", $"/Delete /TN \"{MaintenanceService.OneTimeRefreezeTaskName}\" /F");
+                WriteLog("Tek seferlik çözme tamamlandı; bir sonraki yeniden başlatma için koruma yeniden etkinleştirildi.");
+                return 0;
+            }
+
+            WriteLog($"Otomatik tekrar dondurma başarısız oldu: {result.Message}");
+            return 1;
+        }
+        catch (Exception ex)
+        {
+            WriteLog($"Otomatik tekrar dondurma hatası: {ex.Message}");
+            return 1;
+        }
+    }
+
+    private static async Task<int> RunMaintenanceStartAsync()
+    {
+        try
+        {
+            var settingsService = new SettingsService();
+            IProtectionEngine engine = ProtectionEngineFactory.CreateAuto(settingsService);
+            OperationResult result = await engine.DisableFilterAsync();
+            WriteLog($"Zamanlı bakım başlatıldı (koruma kapatıldı): {result.Message}");
+            if (result.Success && result.RequiresRestart)
+            {
+                await engine.RestartComputerAsync();
+            }
+            return result.Success ? 0 : 1;
+        }
+        catch (Exception ex)
+        {
+            WriteLog($"Bakım başlatma hatası: {ex.Message}");
+            return 1;
+        }
+    }
+
+    private static async Task<int> RunMaintenanceEndAsync()
+    {
+        try
+        {
+            var settingsService = new SettingsService();
+            IProtectionEngine engine = ProtectionEngineFactory.CreateAuto(settingsService);
+            OperationResult result = await engine.EnableFilterAsync();
+            WriteLog($"Zamanlı bakım tamamlandı (koruma açıldı): {result.Message}");
+            if (result.Success && result.RequiresRestart)
+            {
+                await engine.RestartComputerAsync();
+            }
+            return result.Success ? 0 : 1;
+        }
+        catch (Exception ex)
+        {
+            WriteLog($"Bakım bitirme hatası: {ex.Message}");
             return 1;
         }
     }
@@ -103,11 +182,32 @@ internal static class Program
 
     private static int InstallAgentTask()
     {
-        // Güvenlik duvarı kurallarını sessizce ekle
         RunCommand("netsh.exe", $"advfirewall firewall add rule name=\"KrioPC Yerel Ağ Ajanı (TCP)\" dir=in action=allow protocol=TCP localport={NetworkDefaults.AgentHttpPort}");
         RunCommand("netsh.exe", $"advfirewall firewall add rule name=\"KrioPC Ağ Keşfi (UDP)\" dir=in action=allow protocol=UDP localport={NetworkDefaults.DiscoveryUdpPort}");
 
         return InstallTask(AgentTaskName, "--agent", "KrioPC yerel ağ ajanı başlangıç görevi ve güvenlik duvarı kuralları kuruldu.");
+    }
+
+    private static int UninstallAll()
+    {
+        string[] tasks =
+        [
+            RestoreTaskName,
+            AgentTaskName,
+            MaintenanceService.MaintenanceStartTaskName,
+            MaintenanceService.MaintenanceEndTaskName,
+            MaintenanceService.OneTimeRefreezeTaskName
+        ];
+
+        foreach (string task in tasks)
+        {
+            RunCommand("schtasks.exe", $"/Delete /TN \"{task}\" /F");
+        }
+
+        RunCommand("netsh.exe", "advfirewall firewall delete rule name=\"KrioPC Yerel Ağ Ajanı (TCP)\"");
+        RunCommand("netsh.exe", "advfirewall firewall delete rule name=\"KrioPC Ağ Keşfi (UDP)\"");
+        WriteLog("Tüm KrioPC zamanlanmış görevleri ve güvenlik duvarı kuralları kaldırıldı.");
+        return 0;
     }
 
     private static int InstallTask(string taskName, string taskArgs, string successMessage)
@@ -165,14 +265,18 @@ internal static class Program
 
     private static int PrintUsage()
     {
-        Console.WriteLine("KrioPC Arka Plan ve Yerel Ağ Servisi (v0.3)");
+        Console.WriteLine("KrioPC Arka Plan ve Yerel Ağ Servisi (v0.4)");
         Console.WriteLine("Kullanım:");
-        Console.WriteLine("  KrioPC.Service.exe --restore          Korunan klasörleri temiz referansa döndürür.");
-        Console.WriteLine("  KrioPC.Service.exe --install          Home/Pro başlangıç geri yükleme görevini kurar.");
-        Console.WriteLine("  KrioPC.Service.exe --uninstall        Home/Pro başlangıç görevini kaldırır.");
-        Console.WriteLine("  KrioPC.Service.exe --agent            Yerel ağ sınıf ajanını başlatır.");
-        Console.WriteLine("  KrioPC.Service.exe --install-agent    Yerel ağ ajanını açılış görevi olarak kurar.");
-        Console.WriteLine("  KrioPC.Service.exe --uninstall-agent  Yerel ağ ajanı görevini kaldırır.");
+        Console.WriteLine("  KrioPC.Service.exe --restore            Korunan klasörleri temiz referansa döndürür.");
+        Console.WriteLine("  KrioPC.Service.exe --install            Home/Pro başlangıç geri yükleme görevini kurar.");
+        Console.WriteLine("  KrioPC.Service.exe --uninstall          Home/Pro başlangıç görevini kaldırır.");
+        Console.WriteLine("  KrioPC.Service.exe --agent              Yerel ağ sınıf ajanını başlatır.");
+        Console.WriteLine("  KrioPC.Service.exe --install-agent      Yerel ağ ajanını açılış görevi olarak kurar.");
+        Console.WriteLine("  KrioPC.Service.exe --uninstall-agent    Yerel ağ ajanı görevini kaldırır.");
+        Console.WriteLine("  KrioPC.Service.exe --auto-refreeze      Tek seferlik çözme sonrası korumayı yeniden açar.");
+        Console.WriteLine("  KrioPC.Service.exe --maintenance-start  Zamanlı bakım penceresini başlatır.");
+        Console.WriteLine("  KrioPC.Service.exe --maintenance-end    Zamanlı bakımı bitirip sistemi dondurur.");
+        Console.WriteLine("  KrioPC.Service.exe --uninstall-all      Tüm görevleri ve güvenlik duvarı kurallarını siler.");
         return 0;
     }
 

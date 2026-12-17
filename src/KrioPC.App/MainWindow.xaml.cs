@@ -19,6 +19,8 @@ public partial class MainWindow : Window
 {
     private readonly IProtectionEngine _engine;
     private readonly SettingsService _settingsService;
+    private readonly UsbStorageService _usbStorageService;
+    private readonly MaintenanceService _maintenanceService;
     private readonly TrayIconService _trayIconService;
     private readonly GlobalHotkeyService _hotkeyService;
     private readonly LanConsoleClient _lanConsoleClient;
@@ -34,12 +36,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         _engine = engine;
         _settingsService = settingsService;
+        _usbStorageService = new UsbStorageService();
+        _maintenanceService = new MaintenanceService(settingsService);
         _trayIconService = new TrayIconService();
         _hotkeyService = new GlobalHotkeyService();
         _lanConsoleClient = new LanConsoleClient();
         LanAgentsListBox.ItemsSource = _lanAgents;
 
         InitializeLanSettings();
+        InitializeMaintenanceAndUsbUi();
 
         _trayIconService.OpenRequested += (_, _) => Dispatcher.Invoke(PromptAndShowWindow);
         _trayIconService.RefreshRequested += async (_, _) => await Dispatcher.InvokeAsync(RefreshStateAsync);
@@ -154,6 +159,7 @@ public partial class MainWindow : Window
             StatusIndicatorDot.Fill = (Brush)FindResource("WarningBrush");
             OverallStatusSubtitle.Text = "Windows Unified Write Filter (UWF) özelliği henüz etkin değil. Sağdaki düğme ile tek tıkla etkinleştirebilirsiniz.";
             EnableUwfFeatureButton.Visibility = Visibility.Visible;
+            OneTimeThawButton.Visibility = Visibility.Collapsed;
             ToggleFilterButton.Visibility = Visibility.Collapsed;
             _trayIconService.UpdateState(TrayVisualState.PendingOrWarning, "KrioPC — UWF kurulumu bekleniyor");
         }
@@ -168,6 +174,7 @@ public partial class MainWindow : Window
                 OverallStatusSubtitle.Text = overview.IsFilterEnabledCurrent
                     ? "Koruma aktif. Korumalı sürücülerdeki değişiklikler bilgisayar yeniden başlatıldığında sıfırlanır."
                     : "Koruma etkinleştirildi; bilgisayar yeniden başlatıldığında aktif olacaktır.";
+                OneTimeThawButton.Visibility = Visibility.Visible;
                 ToggleFilterButton.Content = "Korumayı Devre Dışı Bırak (Çöz)";
                 ToggleFilterButton.Style = (Style)FindResource("DangerButton");
 
@@ -182,6 +189,7 @@ public partial class MainWindow : Window
                 OverallStatusSubtitle.Text = overview.IsFilterEnabledCurrent
                     ? "Koruma kapatılmak üzere işaretlendi; yeniden başlatma sonrasında sistem çözülecektir."
                     : "Koruma pasif. Program kurulumu ve güncellemeler kalıcı olarak kaydedilir.";
+                OneTimeThawButton.Visibility = Visibility.Collapsed;
                 ToggleFilterButton.Content = "Korumayı Etkinleştir (Dondur)";
                 ToggleFilterButton.Style = (Style)FindResource("SuccessButton");
 
@@ -558,6 +566,99 @@ public partial class MainWindow : Window
     private async void LanBulkDisableButton_Click(object sender, RoutedEventArgs e)
     {
         await ExecuteBulkLanCommandAsync("disable", "Seçili bilgisayarlarda koruma devre dışı bırakılsın mı (Çöz)?");
+    }
+
+    private async void OneTimeThawButton_Click(object sender, RoutedEventArgs e)
+    {
+        MessageBoxResult confirm = MessageBox.Show(
+            "Sistem tek seferliğine çözülecektir. Bilgisayarı yeniden başlatıp kurulum/güncelleme yaptıktan sonra bir sonraki açılışta koruma otomatik olarak tekrar etkinleştirilecektir. Devam edilsin mi?",
+            "KrioPC — Tek Seferlik Çözme",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (confirm != MessageBoxResult.Yes)
+            return;
+
+        SetBusy(true, "Tek seferlik çözme hazırlanıyor...");
+        OperationResult result = await _maintenanceService.ScheduleOneTimeThawAsync(_engine);
+        SetBusy(false, result.Message);
+
+        ShowOperationResult(result);
+        await RefreshStateAsync();
+    }
+
+    private void InitializeMaintenanceAndUsbUi()
+    {
+        RefreshUsbUi();
+
+        MaintenanceSchedule sched = _settingsService.Load().Maintenance;
+        MaintenanceEnabledCheckBox.IsChecked = sched.Enabled;
+        MaintenanceStartTextBox.Text = sched.StartTime;
+        MaintenanceDurationTextBox.Text = sched.DurationMinutes.ToString();
+
+        string dayTag = ((int)sched.DayOfWeek).ToString();
+        foreach (ComboBoxItem item in MaintenanceDayComboBox.Items)
+        {
+            if (item.Tag?.ToString() == dayTag)
+            {
+                MaintenanceDayComboBox.SelectedItem = item;
+                break;
+            }
+        }
+    }
+
+    private void RefreshUsbUi()
+    {
+        bool isLocked = _usbStorageService.IsUsbStorageLocked();
+        UsbStatusTitle.Text = isLocked
+            ? "USB Bellek Erişimi: Kilitli (Engelli)"
+            : "USB Bellek Erişimi: Açık";
+        ToggleUsbLockButton.Content = isLocked ? "USB Kilidini Aç" : "USB Bellekleri Kilitle";
+        ToggleUsbLockButton.Style = (Style)FindResource(isLocked ? "SuccessButton" : "DangerButton");
+    }
+
+    private void ToggleUsbLockButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool currentlyLocked = _usbStorageService.IsUsbStorageLocked();
+        OperationResult result = _usbStorageService.SetUsbStorageLocked(!currentlyLocked);
+        RefreshUsbUi();
+        FooterStatusText.Text = result.Message;
+        ShowOperationResult(result);
+    }
+
+    private async void SaveMaintenanceButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool enabled = MaintenanceEnabledCheckBox.IsChecked == true;
+        int dayVal = int.TryParse((MaintenanceDayComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString(), out int d) ? d : (int)DayOfWeek.Friday;
+        string startTime = MaintenanceStartTextBox.Text.Trim();
+        if (!int.TryParse(MaintenanceDurationTextBox.Text.Trim(), out int duration) || duration < 15)
+        {
+            MessageBox.Show("Bakım süresi en az 15 dakika olmalıdır.", "KrioPC — Uyarı", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var schedule = new MaintenanceSchedule
+        {
+            Enabled = enabled,
+            DayOfWeek = (DayOfWeek)dayVal,
+            StartTime = startTime,
+            DurationMinutes = duration
+        };
+
+        SetBusy(true, "Bakım takvimi kaydediliyor...");
+        OperationResult result = await _maintenanceService.SaveMaintenanceScheduleAsync(schedule);
+        SetBusy(false, result.Message);
+        ShowOperationResult(result);
+    }
+
+    private async void LanBulkUsbLockButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("usb-lock", "Seçili bilgisayarlarda USB bellek erişimi kilitlensin mi?");
+    }
+
+    private async void LanBulkUsbUnlockButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("usb-unlock", "Seçili bilgisayarlarda USB bellek kilidi açılsın mı?");
     }
 
     private async void LanBulkRestartButton_Click(object sender, RoutedEventArgs e)

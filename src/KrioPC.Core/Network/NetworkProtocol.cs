@@ -23,6 +23,7 @@ public sealed class AgentStatusDto
     public bool IsProtectedCurrent { get; set; }
     public bool IsProtectedNextBoot { get; set; }
     public bool IsRestartRequired { get; set; }
+    public bool IsUsbLocked { get; set; }
     public string OverallStatusText { get; set; } = "Bilinmiyor";
     public List<string> ProtectedDrives { get; set; } = [];
     public DateTime LastSeenUtc { get; set; } = DateTime.UtcNow;
@@ -34,7 +35,7 @@ public sealed class AgentStatusDto
 public sealed class RemoteCommandRequest
 {
     /// <summary>
-    /// Desteklenen komutlar: status, enable, disable, restart, protect-drive, unprotect-drive
+    /// Desteklenen komutlar: status, enable, disable, restart, protect-drive, unprotect-drive, usb-lock, usb-unlock
     /// </summary>
     public string Action { get; set; } = "status";
     public string? TargetDrive { get; set; }

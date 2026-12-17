@@ -20,6 +20,7 @@ public sealed class LanAgentServer : IAsyncDisposable
     };
 
     private readonly IProtectionEngine _engine;
+    private readonly IUsbStorageService _usbService;
     private readonly Func<string> _sharedSecretProvider;
     private readonly int _httpPort;
     private readonly int _udpPort;
@@ -41,9 +42,11 @@ public sealed class LanAgentServer : IAsyncDisposable
         Func<string> sharedSecretProvider,
         int httpPort = NetworkDefaults.AgentHttpPort,
         int udpPort = NetworkDefaults.DiscoveryUdpPort,
-        bool bindLocalhostOnly = false)
+        bool bindLocalhostOnly = false,
+        IUsbStorageService? usbService = null)
     {
         _engine = engine;
+        _usbService = usbService ?? new UsbStorageService();
         _sharedSecretProvider = sharedSecretProvider;
         _httpPort = httpPort;
         _udpPort = udpPort;
@@ -226,10 +229,15 @@ public sealed class LanAgentServer : IAsyncDisposable
             "restart" => await _engine.RestartComputerAsync(ct),
             "protect-drive" => await _engine.ProtectDriveAsync(cmd.TargetDrive ?? "C:", ct),
             "unprotect-drive" => await _engine.UnprotectDriveAsync(cmd.TargetDrive ?? "C:", ct),
+            "usb-lock" => _usbService.SetUsbStorageLocked(true),
+            "usb-unlock" => _usbService.SetUsbStorageLocked(false),
             _ => new OperationResult(false, $"Bilinmeyen komut: {action}")
         };
 
         ProtectionOverview overview = await _engine.GetOverviewAsync(ct);
+        bool usbLocked = _usbService.IsUsbStorageLocked();
+        string usbSuffix = usbLocked ? " | USB: Kilitli" : string.Empty;
+
         var statusDto = new AgentStatusDto
         {
             MachineName = Environment.MachineName,
@@ -239,7 +247,8 @@ public sealed class LanAgentServer : IAsyncDisposable
             IsProtectedCurrent = overview.IsFilterEnabledCurrent,
             IsProtectedNextBoot = overview.IsFilterEnabledNextBoot,
             IsRestartRequired = overview.IsRestartRequired,
-            OverallStatusText = overview.OverallStatusText,
+            IsUsbLocked = usbLocked,
+            OverallStatusText = $"{overview.OverallStatusText}{usbSuffix}",
             ProtectedDrives = overview.Drives
                 .Where(d => d.IsProtectedCurrent || d.IsProtectedNextBoot)
                 .Select(d => d.DriveLetter)
