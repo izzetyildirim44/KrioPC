@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.0",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.7.0.exe",
-    "sha256":  "61A6021FE63DCEAC4C125E3767ACD2B74F3607BBED54D0D3C7C27B2077BA5667",
-    "releaseNotes":  "KrioPC artık MIT lisanslı %100 ücretsiz ve açık kaynak! SignPath Foundation EV kod imzalama ve GitHub Actions yayın hattı eklendi.",
+    "version":  "0.7.1",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.7.1.exe",
+    "sha256":  "FA630D8F0CF0B6E7A41AA62A1F39E274218275C75C61CAB14AF4A5B84FE72C74",
+    "releaseNotes":  "UWF sürücü korumada otomatik filter enable sırası, Windows hata kodu görünürlüğü ve kurulum sonu yönetici başlatma (shellexec) düzeltmeleri.",
     "publishedAt":  "2026-12-17"
 }
