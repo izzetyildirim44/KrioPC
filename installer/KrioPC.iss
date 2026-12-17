@@ -149,7 +149,7 @@ Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\KrioPC.Service.exe"; Parameters: "--install-agent"; Flags: runhidden waituntilterminated; Tasks: installagent
 Filename: "{app}\KrioPC.Service.exe"; Parameters: "--install"; Flags: runhidden waituntilterminated; Tasks: installsmartshield
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent shellexec
 
 [UninstallRun]
 Filename: "{app}\KrioPC.Service.exe"; Parameters: "--uninstall-all"; Flags: runhidden waituntilterminated; RunOnceId: "KrioPC_CleanTasks"
