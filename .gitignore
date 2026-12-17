@@ -21,3 +21,6 @@ Desktop.ini
 
 # Yerel gizli yapılandırma / test verileri
 *.local.json
+
+# Üretilen kurulum paketleri (Git deposunu şişirmemek için hariç tutulur)
+KrioPC_Kurulum_*.exe

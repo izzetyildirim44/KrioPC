@@ -49,5 +49,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $installerDir = Join-Path $RepoRoot "out\installer"
-Write-Host "`nKurulum sihirbazı hazır:" -ForegroundColor Green
+Get-ChildItem $installerDir -Filter "KrioPC_Kurulum_*.exe" | ForEach-Object {
+    Copy-Item $_.FullName (Join-Path $RepoRoot $_.Name) -Force
+}
+Write-Host "`nKurulum sihirbazı hazır (ayrıca ana dizine kopyalandı):" -ForegroundColor Green
 Get-ChildItem $installerDir | Format-Table Name, @{Label="Boyut (MB)"; Expression={[math]::Round($_.Length / 1MB, 2)}} -AutoSize

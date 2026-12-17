@@ -9,10 +9,16 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\kriopc.ico</ApplicationIcon>
     <AssemblyTitle>KrioPC Sistem Koruma</AssemblyTitle>
     <Product>KrioPC</Product>
     <Version>0.4.0</Version>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\kriopc.ico" />
+    <Resource Include="Assets\kriopc.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\KrioPC.Core\KrioPC.Core.csproj" />
