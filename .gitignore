@@ -1,0 +1,23 @@
+# .NET & Visual Studio
+bin/
+obj/
+out/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+*.log
+TestResults/
+
+# IDE & OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Yerel gizli yapılandırma / test verileri
+*.local.json

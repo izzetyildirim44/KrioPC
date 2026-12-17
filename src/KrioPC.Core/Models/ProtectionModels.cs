@@ -1,0 +1,129 @@
+namespace KrioPC.Core.Models;
+
+/// <summary>
+/// Bir yerel disk sürücüsünün mevcut ve sonraki oturum koruma bilgilerini temsil eder.
+/// </summary>
+public sealed class DriveProtectionInfo
+{
+    public string DriveLetter { get; set; } = string.Empty;
+    public string VolumeLabel { get; set; } = string.Empty;
+    public string FileSystem { get; set; } = string.Empty;
+    public double TotalSizeGb { get; set; }
+    public double FreeSpaceGb { get; set; }
+    public bool IsSystemDrive { get; set; }
+    public bool IsProtectedCurrent { get; set; }
+    public bool IsProtectedNextBoot { get; set; }
+
+    public string DisplayName => string.IsNullOrWhiteSpace(VolumeLabel)
+        ? $"Yerel Disk ({DriveLetter})"
+        : $"{VolumeLabel} ({DriveLetter})";
+
+    public string CapacityText => $"{FreeSpaceGb:F1} GB boş / {TotalSizeGb:F1} GB toplam";
+
+    public string StatusText
+    {
+        get
+        {
+            if (IsProtectedCurrent && IsProtectedNextBoot)
+                return "Korumalı (Dondurulmuş)";
+            if (!IsProtectedCurrent && IsProtectedNextBoot)
+                return "Yeniden başlatmada korunacak";
+            if (IsProtectedCurrent && !IsProtectedNextBoot)
+                return "Yeniden başlatmada çözülecek";
+            return "Korumasız";
+        }
+    }
+
+    public bool HasPendingChange => IsProtectedCurrent != IsProtectedNextBoot;
+}
+
+/// <summary>
+/// UWF yazma önbelleği (overlay) kullanım durumunu temsil eder.
+/// </summary>
+public sealed class OverlayStatus
+{
+    public string OverlayType { get; set; } = "RAM";
+    public int MaxSizeMb { get; set; } = 1024;
+    public int ConsumptionMb { get; set; }
+    public int AvailableSpaceMb { get; set; }
+    public int WarningThresholdMb { get; set; } = 512;
+    public int CriticalThresholdMb { get; set; } = 1024;
+
+    public double UsagePercentage => MaxSizeMb > 0
+        ? Math.Clamp((double)ConsumptionMb / MaxSizeMb * 100.0, 0.0, 100.0)
+        : 0.0;
+
+    public string SummaryText => $"{ConsumptionMb} MB / {MaxSizeMb} MB kullanılıyor ({OverlayType})";
+}
+
+/// <summary>
+/// Korumadan hariç tutulan dosya veya klasör bilgisini temsil eder.
+/// </summary>
+public sealed class ExclusionItem
+{
+    public string Volume { get; set; } = string.Empty;
+    public string Path { get; set; } = string.Empty;
+
+    public string FullPath => string.IsNullOrWhiteSpace(Volume)
+        ? Path
+        : $"{Volume.TrimEnd('\\')}{Path}";
+}
+
+/// <summary>
+/// Sistemin genel UWF ve sürücü koruma özetini taşır.
+/// </summary>
+public sealed class ProtectionOverview
+{
+    public bool IsUwfInstalled { get; set; }
+    public bool IsFilterEnabledCurrent { get; set; }
+    public bool IsFilterEnabledNextBoot { get; set; }
+    public string WindowsCaption { get; set; } = string.Empty;
+    public OverlayStatus Overlay { get; set; } = new();
+    public List<DriveProtectionInfo> Drives { get; set; } = [];
+    public List<ExclusionItem> Exclusions { get; set; } = [];
+
+    public bool IsRestartRequired =>
+        IsFilterEnabledCurrent != IsFilterEnabledNextBoot ||
+        Drives.Any(d => d.HasPendingChange);
+
+    public string OverallStatusText
+    {
+        get
+        {
+            if (!IsUwfInstalled)
+                return "UWF özelliği henüz etkinleştirilmemiş";
+            if (IsFilterEnabledCurrent && IsFilterEnabledNextBoot)
+                return "Koruma Aktif (Sistem Dondurulmuş)";
+            if (!IsFilterEnabledCurrent && IsFilterEnabledNextBoot)
+                return "Koruma Hazır (Yeniden Başlatma Bekleniyor)";
+            if (IsFilterEnabledCurrent && !IsFilterEnabledNextBoot)
+                return "Çözülme Hazır (Yeniden Başlatma Bekleniyor)";
+            return "Koruma Pasif (Sistem Çözülmüş)";
+        }
+    }
+}
+
+/// <summary>
+/// Koruma motoru işlemlerinin sonucunu temsil eder.
+/// </summary>
+public sealed record OperationResult(
+    bool Success,
+    string Message,
+    bool RequiresRestart = false,
+    string RawOutput = "");
+
+/// <summary>
+/// KrioPC yerel yapılandırma ayarları.
+/// </summary>
+public sealed class KrioSettings
+{
+    public string? PasswordHash { get; set; }
+    public string? PasswordSalt { get; set; }
+    public int PreferredOverlaySizeMb { get; set; } = 2048;
+    public string PreferredOverlayType { get; set; } = "RAM";
+    public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
+
+    public bool HasPassword =>
+        !string.IsNullOrWhiteSpace(PasswordHash) &&
+        !string.IsNullOrWhiteSpace(PasswordSalt);
+}
