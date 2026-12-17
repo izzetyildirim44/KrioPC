@@ -1,7 +1,7 @@
-{
-    "version": "0.6.0",
-    "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.6.0.exe",
-    "sha256": "86263D6D12FD4EC0888634E16BA8A3731CCEE40139683820B974231B468F4CF9",
-    "releaseNotes": "ECDSA P-256 güvenli lisanslama, 7 günlük deneme sürümü, 20 Avrupa dili ve uygulama içi güncelleme desteği eklendi.",
-    "publishedAt": "2026-12-17"
+﻿{
+    "version":  "0.6.0",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.6.0.exe",
+    "sha256":  "70BC2A24FE3AECBD6BF53B7289EDA5AF64D94E110BFA3EF9F31D42A4B905135D",
+    "releaseNotes":  "ECDSA P-256 gÃ¼venli lisanslama, 7 gÃ¼nlÃ¼k deneme sÃ¼rÃ¼mÃ¼, 20 Avrupa dili ve uygulama iÃ§i gÃ¼ncelleme desteÄŸi eklendi.",
+    "publishedAt":  "2026-12-17"
 }
