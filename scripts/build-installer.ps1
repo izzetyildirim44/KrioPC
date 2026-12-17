@@ -80,9 +80,13 @@ if ($ShouldSign -and $installerFiles) {
     & $SignScript -Files ($installerFiles | Select-Object -ExpandProperty FullName) -PfxPath $PfxPath -PfxPassword $PfxPassword -CertThumbprint $CertThumbprint -TimestampUrl $TimestampUrl
 }
 
+$webDir = Join-Path $RepoRoot "web\evrakhane-kriopc"
 $installerFiles | ForEach-Object {
     Copy-Item $_.FullName (Join-Path $RepoRoot $_.Name) -Force
+    if (Test-Path $webDir) {
+        Copy-Item $_.FullName (Join-Path $webDir $_.Name) -Force
+    }
 }
 
-Write-Host "`nKurulum sihirbazı hazır (ayrıca ana dizine kopyalandı):" -ForegroundColor Green
+Write-Host "`nKurulum sihirbazı hazır (ana dizine ve web/evrakhane-kriopc klasörüne kopyalandı):" -ForegroundColor Green
 $installerFiles | Format-Table Name, @{Label="Boyut (MB)"; Expression={[math]::Round($_.Length / 1MB, 2)}} -AutoSize
