@@ -2,7 +2,7 @@
 ; Derlemek için: powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
 
 #define MyAppName "KrioPC"
-#define MyAppVersion "0.8.0"
+#define MyAppVersion "0.9.0"
 #define MyAppPublisher "İzzet Yıldırım"
 #define MyAppURL "https://github.com/izzetyildirim44/KrioPC"
 #define MyAppExeName "KrioPC.App.exe"
@@ -143,10 +143,8 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{#MyAppName} Uninstall"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
-[Registry]
-Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KrioPC"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Flags: uninsdeletevalue; Tasks: autostart
-
 [Run]
+Filename: "{app}\KrioPC.Service.exe"; Parameters: "--install-tray"; Flags: runhidden waituntilterminated; Tasks: autostart
 Filename: "{app}\KrioPC.Service.exe"; Parameters: "--install-agent"; Flags: runhidden waituntilterminated; Tasks: installagent
 Filename: "{app}\KrioPC.Service.exe"; Parameters: "--install"; Flags: runhidden waituntilterminated; Tasks: installsmartshield
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent shellexec

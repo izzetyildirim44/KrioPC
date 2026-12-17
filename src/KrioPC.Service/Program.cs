@@ -16,6 +16,7 @@ internal static class Program
 {
     private const string RestoreTaskName = "KrioPC_AkilliKalkan_Baslangic";
     private const string AgentTaskName = "KrioPC_YerelAg_Ajani";
+    private const string TrayTaskName = "KrioPC_Tepsi_Baslangic";
 
     public static async Task<int> Main(string[] args)
     {
@@ -25,6 +26,8 @@ internal static class Program
         {
             "--install" => InstallTask(RestoreTaskName, "--restore", "KrioPC başlangıç geri yükleme görevi kuruldu."),
             "--uninstall" => UninstallTask(RestoreTaskName, "KrioPC başlangıç geri yükleme görevi kaldırıldı."),
+            "--install-tray" => InstallTrayTask(),
+            "--uninstall-tray" => UninstallTask(TrayTaskName, "KrioPC tepsi başlangıç görevi kaldırıldı."),
             "--install-agent" => InstallAgentTask(),
             "--uninstall-agent" => UninstallTask(AgentTaskName, "KrioPC yerel ağ ajanı görevi kaldırıldı."),
             "--uninstall-all" => UninstallAll(),
@@ -180,6 +183,15 @@ internal static class Program
         return 0;
     }
 
+    private static int InstallTrayTask()
+    {
+        string serviceDir = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
+        string appExePath = Path.Combine(serviceDir, "KrioPC.App.exe");
+        // Yönetici yetkili uygulamanın oturum açılışında UAC engeline takılmadan sistem tepsisinde başlaması için ONLOGON + RL HIGHEST kullanılır
+        string arguments = $"/Create /TN \"{TrayTaskName}\" /TR \"\\\"{appExePath}\\\" --minimized\" /SC ONLOGON /RL HIGHEST /F";
+        return RunSchtasks(arguments, "KrioPC sistem tepsisi başlangıç görevi kuruldu.");
+    }
+
     private static int InstallAgentTask()
     {
         RunCommand("netsh.exe", $"advfirewall firewall add rule name=\"KrioPC Yerel Ağ Ajanı (TCP)\" dir=in action=allow protocol=TCP localport={NetworkDefaults.AgentHttpPort}");
@@ -194,6 +206,7 @@ internal static class Program
         [
             RestoreTaskName,
             AgentTaskName,
+            TrayTaskName,
             MaintenanceService.MaintenanceStartTaskName,
             MaintenanceService.MaintenanceEndTaskName,
             MaintenanceService.OneTimeRefreezeTaskName

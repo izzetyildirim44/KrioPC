@@ -35,7 +35,6 @@ public partial class MainWindow : Window
     private bool _isExplicitExit;
     private bool _hasShownTrayBalloon;
     private bool _isUnlockPromptOpen;
-    private bool _initializingLanguage = true;
 
     public MainWindow(IProtectionEngine engine, SettingsService settingsService, bool startMinimized = false)
     {
@@ -50,7 +49,7 @@ public partial class MainWindow : Window
         _lanConsoleClient = new LanConsoleClient();
         LanAgentsListBox.ItemsSource = _lanAgents;
 
-        InitializeLanguageSelector();
+        RefreshDynamicLocalizedTexts();
         InitializeLanSettings();
         InitializeMaintenanceAndUsbUi();
 
@@ -243,8 +242,8 @@ public partial class MainWindow : Window
 
     private void ActivateGreenPulseUpdateButton(string latestVersion)
     {
-        CheckUpdatesButton.Content = $"Güncelleme (v{latestVersion})";
-        CheckUpdatesButton.ToolTip = $"Yeni sürüm hazır (v{latestVersion}). Yalnızca değişen dosyaları hızlıca güncellemek için tıklayın.";
+        SettingsButton.ToolTip = $"Yeni sürüm hazır (v{latestVersion})! Güncellemek için Ayarlar'a tıklayın.";
+        SettingsUpdateDot.Visibility = Visibility.Visible;
 
         var pulseBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
         var animation = new ColorAnimation
@@ -257,11 +256,25 @@ public partial class MainWindow : Window
         };
 
         pulseBrush.BeginAnimation(SolidColorBrush.ColorProperty, animation);
-        CheckUpdatesButton.Background = pulseBrush;
-        FooterStatusText.Text = $"Yeni sürüm mevcut: v{latestVersion} — güncellemek için yeşil düğmeye tıklayın.";
+        SettingsButton.Background = pulseBrush;
+        FooterStatusText.Text = $"Yeni sürüm mevcut: v{latestVersion} — güncellemek için yeşil yanıp sönen Ayarlar simgesine tıklayın.";
     }
 
-    private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SettingsWindow(
+            _settingsService,
+            _pendingUpdate,
+            ApplyLanguageChange,
+            CheckAndApplyUpdatesAsync,
+            OpenChangePasswordDialog)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+    }
+
+    private async Task CheckAndApplyUpdatesAsync()
     {
         UpdateManifest? latest = _pendingUpdate;
         string headerMsg;
@@ -341,7 +354,7 @@ public partial class MainWindow : Window
         await RefreshStateAsync();
     }
 
-    private void ChangePasswordButton_Click(object sender, RoutedEventArgs e)
+    private void OpenChangePasswordDialog()
     {
         var dialog = new PasswordWindow(_settingsService, PasswordDialogMode.ChangePassword)
         {
@@ -511,19 +524,8 @@ public partial class MainWindow : Window
         }
     }
 
-    private void InitializeLanguageSelector()
+    private void ApplyLanguageChange(string code)
     {
-        LanguageComboBox.ItemsSource = LocalizationService.SupportedLanguages;
-        LanguageComboBox.SelectedValue = LocalizationService.Instance.CurrentLanguage;
-        _initializingLanguage = false;
-        RefreshDynamicLocalizedTexts();
-    }
-
-    private void LanguageComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_initializingLanguage || LanguageComboBox.SelectedValue is not string code)
-            return;
-
         LocalizationService.Instance.SetLanguage(code);
         KrioSettings settings = _settingsService.Load();
         settings.LanguageCode = code;

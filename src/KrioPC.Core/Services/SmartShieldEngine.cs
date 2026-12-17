@@ -81,9 +81,16 @@ public sealed class SmartShieldEngine : IProtectionEngine
         settings.SmartShieldEnabled = true;
         _settingsService.Save(settings);
 
+        // Masaüstü gelmeden önce (ONSTART, SYSTEM yetkisiyle) geri yükleme görevini otomatik kur
+        string serviceExe = Path.Combine(AppContext.BaseDirectory, "KrioPC.Service.exe");
+        if (File.Exists(serviceExe))
+        {
+            await ProcessRunner.RunAsync(serviceExe, "--install", 15_000, cancellationToken);
+        }
+
         return new OperationResult(
             true,
-            "Akıllı Kalkan koruması etkinleştirildi ve temiz referans görüntüsü alındı. Bilgisayar her açıldığında korunan alanlar bu duruma döndürülecektir.",
+            "Akıllı Kalkan koruması etkinleştirildi ve temiz referans görüntüsü alındı. Bilgisayar her açıldığında masaüstü gelmeden önce korunan alanlar bu duruma döndürülecektir.",
             RequiresRestart: false);
     }
 
