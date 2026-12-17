@@ -33,11 +33,19 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="KrioPC" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                     <Border Background="#1E3A5F" CornerRadius="6" Padding="8,2" Margin="10,4,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="v0.5" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="v0.6" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                     </Border>
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="8,4,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="EngineModeBadgeText" Text="..." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                     </Border>
+                    <Button x:Name="LicenseBadgeButton"
+                            Content="Deneme / Lisans"
+                            Style="{StaticResource SecondaryButton}"
+                            Padding="10,3"
+                            FontSize="11.5"
+                            Margin="8,4,0,0"
+                            VerticalAlignment="Center"
+                            Click="LicenseBadgeButton_Click" />
                 </StackPanel>
                 <TextBlock x:Name="WindowsInfoText"
                            FontSize="12"
@@ -54,10 +62,15 @@
                           DisplayMemberPath="NativeName"
                           SelectedValuePath="Code"
                           SelectionChanged="LanguageComboBox_SelectionChanged" />
+                <Button x:Name="CheckUpdatesButton"
+                        Content="Güncelleme"
+                        Style="{StaticResource SecondaryButton}"
+                        Margin="0,0,8,0"
+                        Click="CheckUpdatesButton_Click" />
                 <Button x:Name="RefreshButton"
                         Content="{Binding [HeaderRefresh], Source={x:Static loc:LocalizationService.Instance}}"
                         Style="{StaticResource SecondaryButton}"
-                        Margin="0,0,10,0"
+                        Margin="0,0,8,0"
                         Click="RefreshButton_Click" />
                 <Button x:Name="ChangePasswordButton"
                         Content="{Binding [HeaderChangePassword], Source={x:Static loc:LocalizationService.Instance}}"

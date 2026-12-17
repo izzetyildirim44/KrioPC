@@ -2,7 +2,7 @@
 ; Derlemek için: powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
 
 #define MyAppName "KrioPC"
-#define MyAppVersion "0.5.0"
+#define MyAppVersion "0.6.0"
 #define MyAppPublisher "İzzet Yıldırım"
 #define MyAppURL "https://github.com/izzetyildirim44/KrioPC"
 #define MyAppExeName "KrioPC.App.exe"

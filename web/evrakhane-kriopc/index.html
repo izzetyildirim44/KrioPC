@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrioPC — Akıllı Sistem Koruma | evrakhane.com.tr</title>
+  <meta name="description" content="KrioPC: Okul ve laboratuvar bilgisayarları için hızlı, güvenli, 20 Avrupa dilli hibrit sistem koruma yazılımı." />
+  <link rel="icon" type="image/png" href="assets/kriopc.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#">
+        <img src="assets/kriopc.png" alt="KrioPC" class="brand-logo" />
+        <div>
+          <span class="brand-name">KrioPC</span>
+          <span class="brand-badge">v0.6</span>
+        </div>
+      </a>
+      <div class="topbar-actions">
+        <select id="langSelect" class="lang-select" aria-label="Language"></select>
+        <a id="navDownloadBtn" href="KrioPC_Kurulum_v0.6.0.exe" class="btn btn-primary btn-sm" download>
+          <span data-i18n="ctaDownload">Ücretsiz İndir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill" data-i18n="heroBadge">7 Gün Ücretsiz Deneme • Windows 10 & 11 Tüm Sürümler</div>
+          <h1 data-i18n="heroTitle">Bilgisayarlarınız Her Açılışta İlk Günkü Gibi Tertemiz.</h1>
+          <p class="hero-subtitle" data-i18n="heroSubtitle">
+            Okullar, bilişim laboratuvarları ve akıllı tahtalar için tasarlanan KrioPC; sistemi yormadan korur, tek tıkla USB bellekleri kilitler ve tüm sınıfı öğretmen bilgisayarından yönetmenizi sağlar.
+          </p>
+          <div class="hero-cta">
+            <a href="KrioPC_Kurulum_v0.6.0.exe" class="btn btn-primary btn-lg" download>
+              <span data-i18n="ctaDownloadFull">KrioPC v0.6.0 İndir (64-bit)</span>
+            </a>
+            <a href="#features" class="btn btn-ghost btn-lg" data-i18n="ctaExplore">Özellikleri İncele</a>
+          </div>
+          <div class="trust-row">
+            <span data-i18n="trust1">✓ .NET Kurulumu Gerektirmez</span>
+            <span data-i18n="trust2">✓ 20 Avrupa Dili</span>
+            <span data-i18n="trust3">✓ ECDSA P-256 Güvenli Lisans</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="preview-card">
+            <div class="preview-header">
+              <img src="assets/kriopc.png" alt="KrioPC" class="preview-icon" />
+              <div>
+                <div class="preview-title">KrioPC v0.6</div>
+                <div class="preview-sub" data-i18n="cardSub">Sistem Koruma Aktif</div>
+              </div>
+              <span class="status-pill" data-i18n="cardFrozen">DONDURULMUŞ</span>
+            </div>
+            <div class="preview-metrics">
+              <div class="metric">
+                <span class="metric-label" data-i18n="metricDrive">Korunan Sürücü</span>
+                <span class="metric-value">C:\ (NTFS)</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label" data-i18n="metricMode">Koruma Motoru</span>
+                <span class="metric-value">UWF / Smart Shield</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label" data-i18n="metricUsb">USB Sınav Kilidi</span>
+                <span class="metric-value ok" data-i18n="metricReady">Hazır</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label" data-i18n="metricTrial">Deneme Süresi</span>
+                <span class="metric-value" data-i18n="metric7Days">7 Gün Ücretsiz</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="features">
+      <div class="container">
+        <h2 class="section-title" data-i18n="featuresTitle">Neden KrioPC?</h2>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="f-icon">❄️</div>
+            <h3 data-i18n="f1Title">Anında İlk Hâline Dönüş</h3>
+            <p data-i18n="f1Desc">Bilgisayar yeniden başlatıldığında istenmeyen dosyalar, zararlı yazılımlar ve ayar değişiklikleri saniyeler içinde sıfırlanır.</p>
+          </article>
+          <article class="feature-card">
+            <div class="f-icon">🏫</div>
+            <h3 data-i18n="f2Title">Öğretmen LAN Konsolu</h3>
+            <p data-i18n="f2Desc">Sınıftaki tüm bilgisayarları otomatik keşfedin; tek tıkla topluca dondurun, çözün veya yeniden başlatın.</p>
+          </article>
+          <article class="feature-card">
+            <div class="f-icon">🔒</div>
+            <h3 data-i18n="f3Title">USB Sınav Kilidi</h3>
+            <p data-i18n="f3Desc">Klavye ve fareye dokunmadan yalnızca USB bellekleri yerel olarak veya tüm sınıfta tek tıkla kilitleyin.</p>
+          </article>
+          <article class="feature-card">
+            <div class="f-icon">🗓️</div>
+            <h3 data-i18n="f4Title">Tek Seferlik Çözme & Takvim</h3>
+            <p data-i18n="f4Desc">Güncelleme için tek seferlik çözün veya haftalık bakım saati belirleyin; süre bitince sistem kendiliğinden tekrar donar.</p>
+          </article>
+          <article class="feature-card">
+            <div class="f-icon">🌍</div>
+            <h3 data-i18n="f5Title">20 Avrupa Dili</h3>
+            <p data-i18n="f5Desc">Windows dilini otomatik algılar; Türkçe, İngilizce, Almanca, Fransızca ve diğer tüm Avrupa dilleri arasında anında geçiş yapar.</p>
+          </article>
+          <article class="feature-card">
+            <div class="f-icon">⚡</div>
+            <h3 data-i18n="f6Title">Otomatik Güncelleme & Güvenlik</h3>
+            <p data-i18n="f6Desc">SHA-256 doğrulamalı uygulama içi güncelleme ve donanım kimliğine (HWID) bağlı ECDSA P-256 dijital imzalı lisanslama.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="download-band">
+      <div class="container download-box">
+        <div>
+          <h2 data-i18n="dlTitle">7 Gün Boyunca Ücretsiz Deneyin</h2>
+          <p data-i18n="dlDesc">Kurulum sihirbazını indirin, "İleri → İleri → Kur" diyerek 1 dakikada koruma altına alın.</p>
+        </div>
+        <a href="KrioPC_Kurulum_v0.6.0.exe" class="btn btn-primary btn-lg" download>
+          <span data-i18n="ctaDownloadFull">KrioPC v0.6.0 İndir (64-bit)</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>© 2026 KrioPC • <a href="https://evrakhane.com.tr" target="_blank" rel="noopener">evrakhane.com.tr</a></span>
+      <span data-i18n="footerReq">Windows 10 / 11 (64-bit) • Home, Pro, Education, Enterprise</span>
+    </div>
+  </footer>
+
+  <script src="translations.js"></script>
+</body>
+</html>
