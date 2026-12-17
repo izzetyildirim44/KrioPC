@@ -1,10 +1,15 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using KrioPC.App.Services;
 using KrioPC.App.Views;
 using KrioPC.Core.Models;
 using KrioPC.Core.Services;
 using Microsoft.Win32;
+using Application = System.Windows.Application;
+using Brush = System.Windows.Media.Brush;
+using Button = System.Windows.Controls.Button;
+using MessageBox = System.Windows.MessageBox;
 
 namespace KrioPC.App;
 
@@ -12,14 +17,101 @@ public partial class MainWindow : Window
 {
     private readonly IProtectionEngine _engine;
     private readonly SettingsService _settingsService;
+    private readonly TrayIconService _trayIconService;
+    private readonly GlobalHotkeyService _hotkeyService;
     private ProtectionOverview? _currentOverview;
+    private bool _isExplicitExit;
+    private bool _hasShownTrayBalloon;
+    private bool _isUnlockPromptOpen;
 
-    public MainWindow(IProtectionEngine engine, SettingsService settingsService)
+    public MainWindow(IProtectionEngine engine, SettingsService settingsService, bool startMinimized = false)
     {
         InitializeComponent();
         _engine = engine;
         _settingsService = settingsService;
-        Loaded += async (_, _) => await RefreshStateAsync();
+        _trayIconService = new TrayIconService();
+        _hotkeyService = new GlobalHotkeyService();
+
+        _trayIconService.OpenRequested += (_, _) => Dispatcher.Invoke(PromptAndShowWindow);
+        _trayIconService.RefreshRequested += async (_, _) => await Dispatcher.InvokeAsync(RefreshStateAsync);
+        _trayIconService.ExitRequested += (_, _) => Dispatcher.Invoke(ExitApplication);
+        _hotkeyService.HotkeyPressed += (_, _) => Dispatcher.Invoke(PromptAndShowWindow);
+
+        SourceInitialized += (_, _) => _hotkeyService.Register(this);
+
+        if (!startMinimized)
+        {
+            Loaded += async (_, _) => await RefreshStateAsync();
+        }
+    }
+
+    /// <summary>
+    /// Uygulama --minimized parametresiyle açıldığında pencereyi göstermeden kısayolu ve tepsiyi başlatır.
+    /// </summary>
+    public async void InitializeHidden()
+    {
+        _hotkeyService.Register(this);
+        await RefreshStateAsync();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_isExplicitExit)
+        {
+            e.Cancel = true;
+            Hide();
+
+            if (!_hasShownTrayBalloon)
+            {
+                _hasShownTrayBalloon = true;
+                _trayIconService.ShowBalloon(
+                    "KrioPC Arka Planda Çalışıyor",
+                    "Yönetim panelini tekrar açmak için Ctrl+Alt+Shift+K tuşlarına basın veya tepsi simgesine çift tıklayın.");
+            }
+            return;
+        }
+
+        _hotkeyService.Dispose();
+        _trayIconService.Dispose();
+        base.OnClosing(e);
+    }
+
+    private void PromptAndShowWindow()
+    {
+        if (IsVisible)
+        {
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            Activate();
+            return;
+        }
+
+        if (_isUnlockPromptOpen)
+            return;
+
+        _isUnlockPromptOpen = true;
+        try
+        {
+            var loginDialog = new PasswordWindow(_settingsService, PasswordDialogMode.Login);
+            if (loginDialog.ShowDialog() == true)
+            {
+                Show();
+                WindowState = WindowState.Normal;
+                Activate();
+                _ = RefreshStateAsync();
+            }
+        }
+        finally
+        {
+            _isUnlockPromptOpen = false;
+        }
+    }
+
+    private void ExitApplication()
+    {
+        _isExplicitExit = true;
+        Close();
+        Application.Current.Shutdown();
     }
 
     private async Task RefreshStateAsync()
@@ -39,15 +131,17 @@ public partial class MainWindow : Window
 
     private void BindOverview(ProtectionOverview overview)
     {
+        EngineModeBadgeText.Text = overview.EngineMode;
         WindowsInfoText.Text = $"İşletim Sistemi: {overview.WindowsCaption}";
         OverallStatusTitle.Text = overview.OverallStatusText;
 
-        if (!overview.IsUwfInstalled)
+        if (overview.IsUwfEngine && !overview.IsUwfInstalled)
         {
             StatusIndicatorDot.Fill = (Brush)FindResource("WarningBrush");
             OverallStatusSubtitle.Text = "Windows Unified Write Filter (UWF) özelliği henüz etkin değil. Sağdaki düğme ile tek tıkla etkinleştirebilirsiniz.";
             EnableUwfFeatureButton.Visibility = Visibility.Visible;
             ToggleFilterButton.Visibility = Visibility.Collapsed;
+            _trayIconService.UpdateState(TrayVisualState.PendingOrWarning, "KrioPC — UWF kurulumu bekleniyor");
         }
         else
         {
@@ -62,6 +156,11 @@ public partial class MainWindow : Window
                     : "Koruma etkinleştirildi; bilgisayar yeniden başlatıldığında aktif olacaktır.";
                 ToggleFilterButton.Content = "Korumayı Devre Dışı Bırak (Çöz)";
                 ToggleFilterButton.Style = (Style)FindResource("DangerButton");
+
+                TrayVisualState trayState = overview.IsRestartRequired
+                    ? TrayVisualState.PendingOrWarning
+                    : TrayVisualState.Protected;
+                _trayIconService.UpdateState(trayState, $"KrioPC — {overview.OverallStatusText}");
             }
             else
             {
@@ -71,6 +170,11 @@ public partial class MainWindow : Window
                     : "Koruma pasif. Program kurulumu ve güncellemeler kalıcı olarak kaydedilir.";
                 ToggleFilterButton.Content = "Korumayı Etkinleştir (Dondur)";
                 ToggleFilterButton.Style = (Style)FindResource("SuccessButton");
+
+                TrayVisualState trayState = overview.IsRestartRequired
+                    ? TrayVisualState.PendingOrWarning
+                    : TrayVisualState.Unprotected;
+                _trayIconService.UpdateState(trayState, $"KrioPC — {overview.OverallStatusText}");
             }
         }
 
@@ -129,8 +233,8 @@ public partial class MainWindow : Window
 
         bool willEnable = !_currentOverview.IsFilterEnabledNextBoot;
         string prompt = willEnable
-            ? "Sistem koruması etkinleştirilecek. Yeniden başlatma sonrasında korumalı sürücülerdeki tüm değişiklikler silinecektir. Devam edilsin mi?"
-            : "Sistem koruması devre dışı bırakılacak (Çözülmüş mod). Yeniden başlatma sonrasında yapılan değişiklikler kalıcı olacaktır. Devam edilsin mi?";
+            ? "Sistem koruması etkinleştirilecek. Yeniden başlatma sonrasında korumalı alanlardaki tüm değişiklikler silinecektir. Devam edilsin mi?"
+            : "Sistem koruması devre dışı bırakılacak (Çözülmüş mod). Yapılan değişiklikler kalıcı olacaktır. Devam edilsin mi?";
 
         if (MessageBox.Show(prompt, "KrioPC — Onay", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;

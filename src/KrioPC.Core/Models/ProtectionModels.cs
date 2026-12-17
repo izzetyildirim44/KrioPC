@@ -74,6 +74,8 @@ public sealed class ExclusionItem
 /// </summary>
 public sealed class ProtectionOverview
 {
+    public string EngineMode { get; set; } = "UWF Tam Disk Koruması";
+    public bool IsUwfEngine { get; set; } = true;
     public bool IsUwfInstalled { get; set; }
     public bool IsFilterEnabledCurrent { get; set; }
     public bool IsFilterEnabledNextBoot { get; set; }
@@ -90,7 +92,7 @@ public sealed class ProtectionOverview
     {
         get
         {
-            if (!IsUwfInstalled)
+            if (IsUwfEngine && !IsUwfInstalled)
                 return "UWF özelliği henüz etkinleştirilmemiş";
             if (IsFilterEnabledCurrent && IsFilterEnabledNextBoot)
                 return "Koruma Aktif (Sistem Dondurulmuş)";
@@ -121,6 +123,10 @@ public sealed class KrioSettings
     public string? PasswordSalt { get; set; }
     public int PreferredOverlaySizeMb { get; set; } = 2048;
     public string PreferredOverlayType { get; set; } = "RAM";
+    public bool SmartShieldEnabled { get; set; }
+    public List<string> SmartShieldProtectedDrives { get; set; } = [];
+    public List<string> SmartShieldProtectedFolders { get; set; } = [];
+    public List<string> SmartShieldExclusions { get; set; } = [];
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
 
     public bool HasPassword =>

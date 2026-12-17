@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using KrioPC.Core.Models;
-using Microsoft.Win32;
 
 namespace KrioPC.Core.Services;
 
@@ -16,18 +15,15 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
     [GeneratedRegex(@"^[A-Za-z]:$")]
     private static partial Regex DriveLetterRegex();
 
-    [GeneratedRegex(@"([A-Za-z]:)")]
-    private static partial Regex ExtractDriveRegex();
-
-    [GeneratedRegex(@"(\d+)")]
-    private static partial Regex NumberRegex();
-
     public async Task<ProtectionOverview> GetOverviewAsync(CancellationToken cancellationToken = default)
     {
+        WindowsEditionInfo edition = WindowsEditionDetector.DetectCurrent();
         var overview = new ProtectionOverview
         {
+            EngineMode = "UWF Tam Disk Koruması",
+            IsUwfEngine = true,
             IsUwfInstalled = File.Exists(UwfMgrPath),
-            WindowsCaption = GetWindowsProductName(),
+            WindowsCaption = edition.ProductName,
             Drives = EnumerateFixedDrives()
         };
 
@@ -37,7 +33,7 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
         ProcessExecutionResult configResult = await ProcessRunner.RunAsync(UwfMgrPath, "get-config", 30_000, cancellationToken);
         if (configResult.ExitCode == 0)
         {
-            ParseUwfConfig(configResult.StandardOutput, overview);
+            UwfOutputParser.ParseConfig(configResult.StandardOutput, overview);
         }
 
         // Aktif oturumda önbellek tüketimini oku
@@ -45,14 +41,14 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
             UwfMgrPath, "overlay get-consumption", 15_000, cancellationToken);
         if (consumptionResult.ExitCode == 0)
         {
-            overview.Overlay.ConsumptionMb = ExtractFirstInt(consumptionResult.StandardOutput);
+            overview.Overlay.ConsumptionMb = UwfOutputParser.ExtractFirstInt(consumptionResult.StandardOutput);
         }
 
         ProcessExecutionResult availableResult = await ProcessRunner.RunAsync(
             UwfMgrPath, "overlay get-availablespace", 15_000, cancellationToken);
         if (availableResult.ExitCode == 0)
         {
-            overview.Overlay.AvailableSpaceMb = ExtractFirstInt(availableResult.StandardOutput);
+            overview.Overlay.AvailableSpaceMb = UwfOutputParser.ExtractFirstInt(availableResult.StandardOutput);
         }
 
         // Korunan veya sonraki açılışta korunacak sürücülerin istisnalarını topla
@@ -62,7 +58,7 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
                 UwfMgrPath, $"file get-exclusions {drive.DriveLetter}", 15_000, cancellationToken);
             if (exclResult.ExitCode == 0)
             {
-                ParseExclusions(drive.DriveLetter, exclResult.StandardOutput, overview.Exclusions);
+                UwfOutputParser.ParseExclusions(drive.DriveLetter, exclResult.StandardOutput, overview.Exclusions);
             }
         }
 
@@ -240,170 +236,11 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
         return list;
     }
 
-    private static void ParseUwfConfig(string output, ProtectionOverview overview)
-    {
-        bool inNextSession = false;
-        DriveProtectionInfo? activeDrive = null;
-
-        string[] lines = output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-        foreach (string rawLine in lines)
-        {
-            string line = rawLine.Trim();
-
-            if (line.Contains("Next Session Settings", StringComparison.OrdinalIgnoreCase) ||
-                line.Contains("Sonraki Oturum", StringComparison.OrdinalIgnoreCase))
-            {
-                inNextSession = true;
-                activeDrive = null;
-                continue;
-            }
-
-            if (line.Contains("Current Session Settings", StringComparison.OrdinalIgnoreCase) ||
-                line.Contains("Geçerli Oturum", StringComparison.OrdinalIgnoreCase))
-            {
-                inNextSession = false;
-                activeDrive = null;
-                continue;
-            }
-
-            // Filtre durumu
-            if (line.StartsWith("Filter state:", StringComparison.OrdinalIgnoreCase) ||
-                line.StartsWith("Filtre durumu:", StringComparison.OrdinalIgnoreCase))
-            {
-                bool isOn = line.Contains("ON", StringComparison.OrdinalIgnoreCase) ||
-                            line.Contains("AÇIK", StringComparison.OrdinalIgnoreCase);
-                if (inNextSession)
-                    overview.IsFilterEnabledNextBoot = isOn;
-                else
-                    overview.IsFilterEnabledCurrent = isOn;
-                continue;
-            }
-
-            // Overlay ayarları (geçerli oturumdan veya yoksa sonrakinden oku)
-            if (!inNextSession || overview.Overlay.MaxSizeMb == 1024)
-            {
-                if (line.StartsWith("Type:", StringComparison.OrdinalIgnoreCase) ||
-                    line.StartsWith("Tür:", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (line.Contains("DISK", StringComparison.OrdinalIgnoreCase))
-                        overview.Overlay.OverlayType = "Disk";
-                    else if (line.Contains("RAM", StringComparison.OrdinalIgnoreCase))
-                        overview.Overlay.OverlayType = "RAM";
-                }
-                else if (line.StartsWith("Maximum size:", StringComparison.OrdinalIgnoreCase) ||
-                         line.StartsWith("En fazla boyut:", StringComparison.OrdinalIgnoreCase))
-                {
-                    int val = ExtractFirstInt(line);
-                    if (val > 0) overview.Overlay.MaxSizeMb = val;
-                }
-                else if (line.StartsWith("Warning threshold:", StringComparison.OrdinalIgnoreCase))
-                {
-                    int val = ExtractFirstInt(line);
-                    if (val > 0) overview.Overlay.WarningThresholdMb = val;
-                }
-                else if (line.StartsWith("Critical threshold:", StringComparison.OrdinalIgnoreCase))
-                {
-                    int val = ExtractFirstInt(line);
-                    if (val > 0) overview.Overlay.CriticalThresholdMb = val;
-                }
-            }
-
-            // Sürücü bloğu tespiti ("Volume <guid> [C:]")
-            if (line.StartsWith("Volume ", StringComparison.OrdinalIgnoreCase) ||
-                line.StartsWith("Birim ", StringComparison.OrdinalIgnoreCase))
-            {
-                Match match = ExtractDriveRegex().Match(line);
-                if (match.Success)
-                {
-                    string letter = match.Groups[1].Value.ToUpperInvariant();
-                    activeDrive = overview.Drives.FirstOrDefault(d =>
-                        d.DriveLetter.Equals(letter, StringComparison.OrdinalIgnoreCase));
-                }
-                else
-                {
-                    activeDrive = null;
-                }
-                continue;
-            }
-
-            if (activeDrive is not null &&
-                (line.StartsWith("Volume state:", StringComparison.OrdinalIgnoreCase) ||
-                 line.StartsWith("Birim durumu:", StringComparison.OrdinalIgnoreCase)))
-            {
-                bool isProtected = line.Contains("Protected", StringComparison.OrdinalIgnoreCase) &&
-                                   !line.Contains("Unprotected", StringComparison.OrdinalIgnoreCase);
-
-                if (!isProtected && line.Contains("Korumalı", StringComparison.OrdinalIgnoreCase))
-                    isProtected = true;
-
-                if (inNextSession)
-                    activeDrive.IsProtectedNextBoot = isProtected;
-                else
-                    activeDrive.IsProtectedCurrent = isProtected;
-            }
-        }
-    }
-
-    private static void ParseExclusions(string driveLetter, string output, List<ExclusionItem> target)
-    {
-        bool capture = false;
-        string[] lines = output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-        foreach (string rawLine in lines)
-        {
-            string line = rawLine.Trim();
-            if (line.Contains("Current Session", StringComparison.OrdinalIgnoreCase) ||
-                line.Contains("Next Session", StringComparison.OrdinalIgnoreCase))
-            {
-                capture = true;
-                continue;
-            }
-
-            if (capture && line.StartsWith('\\'))
-            {
-                if (!target.Any(x =>
-                        x.Volume.Equals(driveLetter, StringComparison.OrdinalIgnoreCase) &&
-                        x.Path.Equals(line, StringComparison.OrdinalIgnoreCase)))
-                {
-                    target.Add(new ExclusionItem { Volume = driveLetter, Path = line });
-                }
-            }
-        }
-    }
-
-    private static int ExtractFirstInt(string text)
-    {
-        Match match = NumberRegex().Match(text);
-        return match.Success && int.TryParse(match.Groups[1].Value, out int value) ? value : 0;
-    }
-
     private static string NormalizeDriveLetter(string driveLetter)
     {
         string trimmed = driveLetter.Trim().TrimEnd('\\').ToUpperInvariant();
         if (trimmed.Length == 1 && char.IsLetter(trimmed[0]))
             return $"{trimmed}:";
         return trimmed;
-    }
-
-    private static string GetWindowsProductName()
-    {
-        try
-        {
-            using RegistryKey? key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
-            string? product = key?.GetValue("ProductName")?.ToString();
-            string? build = key?.GetValue("CurrentBuildNumber")?.ToString();
-            if (!string.IsNullOrWhiteSpace(product))
-            {
-                // Windows 11'de kayıt defteri ProductName bazen Windows 10 olarak kalabiliyor; build >= 22000 ise düzelt
-                if (int.TryParse(build, out int buildNum) && buildNum >= 22000)
-                    product = product.Replace("Windows 10", "Windows 11", StringComparison.OrdinalIgnoreCase);
-                return product;
-            }
-        }
-        catch
-        {
-            // Yok say
-        }
-
-        return Environment.OSVersion.VersionString;
     }
 }

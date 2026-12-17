@@ -1,38 +1,37 @@
-# KrioPC Teknik Mimari
+# KrioPC Teknik Mimari (v0.2)
 
 ## 1. Genel Bakış
 
-KrioPC, okul ve laboratuvar bilgisayarlarını zararlı yazılımlara, istenmeyen değişikliklere ve sistem bozulmalarına karşı korumak amacıyla iki katmanlı bir mimariyle tasarlanmıştır:
+KrioPC, Windows 10 ve Windows 11'in tüm sürümlerinde güvenle çalışacak biçimde **hibrit** olarak tasarlanmıştır. `ProtectionEngineFactory`, bilgisayarın sürümünü `WindowsEditionDetector` üzerinden okur ve uygun motoru otomatik seçer:
 
-1. **Çekirdek Koruma Katmanı (Windows UWF):** Microsoft tarafından imzalanan ve işletim sisteminin en alt katmanında çalışan *Unified Write Filter (UWF)* sürücüsü, korunan sürücülere yapılan tüm yazma işlemlerini yakalar ve geçici bir katmana (RAM veya Disk Overlay) yönlendirir. Bilgisayar yeniden başlatıldığında bu katman temizlenir.
-2. **Yönetim ve Güvenlik Katmanı (KrioPC):** UWF'nin karmaşık komut satırı yönetimini (`uwfmgr.exe`) son kullanıcı ve BT yöneticileri için güvenli, anlaşılır ve parola korumalı bir arayüze dönüştürür.
+| Windows 10 / 11 Sürümü | Seçilen Motor | Koruma Yöntemi |
+| :--- | :--- | :--- |
+| Education, Pro Education, Enterprise, LTSC, IoT | `UwfProtectionEngine` | Çekirdek seviyesi sektör yazma yönlendirme (RAM / Disk Overlay) |
+| Home, Standart Pro | `SmartShieldEngine` + `KrioPC.Service` | Temiz referans görüntüsü (baseline) ve açılışta `SYSTEM` yetkili geri yükleme |
 
 ## 2. Modüller
 
 ### `KrioPC.Core`
-İş mantığı ve işletim sistemi entegrasyonunu içerir:
-* **`IProtectionEngine` / `UwfProtectionEngine`:** UWF durumunu sorgulama, filtreyi etkinleştirme/devre dışı bırakma, sürücü koruma/korumayı kaldırma, istisna ekleme/silme ve overlay kullanımını okuma işlemlerini yürütür.
-* **`WindowsFeatureService`:** `Client-UnifiedWriteFilter` Windows özelliğinin kurulu olup olmadığını denetler ve gerekirse DISM aracılığıyla etkinleştirir.
-* **`PasswordHasher`:** Yönetici parolasını rastgele tuz (salt) kullanarak `PBKDF2-SHA256` (100.000 iterasyon) ile özetler. Parola hiçbir zaman düz metin olarak saklanmaz.
-* **`SettingsService`:** Uygulama ayarlarını `C:\ProgramData\KrioPC\settings.json` konumunda saklar.
+* **`WindowsEditionDetector`:** Kayıt defteri üzerinden Windows 10/11 sürümünü ve UWF uyumluluğunu belirler.
+* **`UwfProtectionEngine` ve `UwfOutputParser`:** `uwfmgr.exe` ve `dism.exe` işlemlerini yürütür; İngilizce ve Türkçe komut çıktılarını ayrıştırır.
+* **`SmartShieldEngine`:** Korunan klasörlerin SHA-256 anahtarlı temiz referans kopyasını alır ve istisna yollarına dokunmadan fark tabanlı hızlı eşitleme yapar.
+* **`PasswordHasher`:** Rastgele 16 bayt tuz (salt) ile `PBKDF2-SHA256` (100.000 yineleme) özetleme ve sabit zamanlı (`FixedTimeEquals`) doğrulama sağlar.
+* **`SettingsService`:** Yapılandırmayı `C:\ProgramData\KrioPC\settings.json` konumunda saklar.
+
+### `KrioPC.Service`
+* Home ve Pro bilgisayarlarda `schtasks` aracılığıyla `ONSTART` + `SYSTEM` görevi olarak kurulur (`--install` / `--uninstall` / `--restore`).
+* Gün içinde arka planda RAM tüketmez; yalnızca bilgisayar açılışında çalışıp korunan alanları sıfırlar ve işlemi `C:\ProgramData\KrioPC\service.log` dosyasına kaydeder.
 
 ### `KrioPC.App`
-Modern WPF arayüzünü içerir:
-* İlk kurulumda yönetici parolası belirleme ekranı.
-* Girişte parola doğrulama penceresi.
-* Sistem durumu özeti (Aktif / Pasif / Bekleyen Yeniden Başlatma).
-* Sürücü listesi ve tek tıkla koruma açma/kapatma.
-* Hariç tutulan klasör/dosya yönetimi.
-* RAM/Disk önbellek (overlay) doluluk göstergesi.
+* Modern koyu temalı WPF yönetim arayüzü.
+* **`TrayIconService`:** Koruma durumuna göre dinamik renkli (yeşil, kırmızı, turuncu) sistem tepsisi simgesi ve bağlam menüsü.
+* **`GlobalHotkeyService`:** Win32 `RegisterHotKey` ile sistem genelinde `Ctrl+Alt+Shift+K` kısayol dinleyicisi.
 
-## 3. Çalışma Döngüsü
+### `KrioPC.Core.Tests`
+* `PasswordHasher`, `WindowsEditionDetector`, `UwfOutputParser` ve `SmartShieldEngine` bileşenlerini doğrulayan xUnit test paketi.
 
-1. **Kurulum:** `Client-UnifiedWriteFilter` özelliği etkinleştirilir ve bilgisayar bir kez yeniden başlatılır.
-2. **Dondurma (Koruma Aktif):** Yönetici korunacak sürücüleri (örneğin `C:`) seçer, gerekirse istisna klasörlerini ekler ve korumayı etkinleştirir. Yeniden başlatma sonrası koruma devreye girer.
-3. **Çözme (Bakım / Güncelleme):** Yeni program kurulumu veya Windows güncellemesi için yönetici parolasıyla giriş yapılır, koruma devre dışı bırakılır ve bilgisayar yeniden başlatılır. İşlem bitince tekrar dondurulur.
+## 3. Yol Haritası
 
-## 4. Yol Haritası
-
-* **Sürüm 0.1 (Mevcut):** Yerel UWF yönetimi, sürücü seçimi, istisna yönetimi, parola koruması ve modern WPF arayüzü.
-* **Sürüm 0.2:** Sistem tepsisi (System Tray) ikonu, kısayol tuşu (`Ctrl+Alt+Shift+K`) ile hızlı yönetici penceresi ve bakım/güncelleme zamanlayıcısı.
-* **Sürüm 0.3:** Yerel ağ (LAN) üzerinden öğretmen bilgisayarından tüm laboratuvar bilgisayarlarını topluca dondurma/çözme konsolu.
+* **v0.1:** UWF çekirdek motoru, temel WPF arayüzü ve parola güvenliği.
+* **v0.2 (Mevcut):** Hibrit motor (Windows 10/11 Home–Enterprise tam uyum), `KrioPC.Service`, sistem tepsisi, `Ctrl+Alt+Shift+K` kısayolu, birim testleri ve tek dosya yayınlama betiği.
+* **v0.3 (Planlanan):** Yerel ağ (LAN) üzerinden öğretmen bilgisayarından sınıf bilgisayarlarını topluca dondurma, çözme ve yeniden başlatma konsolu.

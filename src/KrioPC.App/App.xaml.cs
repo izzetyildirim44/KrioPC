@@ -1,6 +1,7 @@
 using System.Windows;
 using KrioPC.App.Views;
 using KrioPC.Core.Services;
+using Application = System.Windows.Application;
 
 namespace KrioPC.App;
 
@@ -10,26 +11,39 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        bool startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
+
         var settingsService = new SettingsService();
         var settings = settingsService.Load();
 
-        var passwordMode = settings.HasPassword
-            ? PasswordDialogMode.Login
-            : PasswordDialogMode.InitialSetup;
-
-        var passwordWindow = new PasswordWindow(settingsService, passwordMode);
-        bool? authenticated = passwordWindow.ShowDialog();
-
-        if (authenticated != true)
+        if (!startMinimized || !settings.HasPassword)
         {
-            Shutdown();
-            return;
+            var passwordMode = settings.HasPassword
+                ? PasswordDialogMode.Login
+                : PasswordDialogMode.InitialSetup;
+
+            var passwordWindow = new PasswordWindow(settingsService, passwordMode);
+            bool? authenticated = passwordWindow.ShowDialog();
+
+            if (authenticated != true)
+            {
+                Shutdown();
+                return;
+            }
         }
 
-        var engine = new UwfProtectionEngine();
-        var mainWindow = new MainWindow(engine, settingsService);
+        IProtectionEngine engine = ProtectionEngineFactory.CreateAuto(settingsService);
+        var mainWindow = new MainWindow(engine, settingsService, startMinimized);
         MainWindow = mainWindow;
-        ShutdownMode = ShutdownMode.OnMainWindowClose;
-        mainWindow.Show();
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        if (startMinimized)
+        {
+            mainWindow.InitializeHidden();
+        }
+        else
+        {
+            mainWindow.Show();
+        }
     }
 }

@@ -15,8 +15,14 @@ public sealed class SettingsService
 
     private readonly string _settingsFilePath;
 
-    public SettingsService()
+    public SettingsService(string? customSettingsFilePath = null)
     {
+        if (!string.IsNullOrWhiteSpace(customSettingsFilePath))
+        {
+            _settingsFilePath = customSettingsFilePath;
+            return;
+        }
+
         string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         string appFolder = Path.Combine(programData, "KrioPC");
         _settingsFilePath = Path.Combine(appFolder, "settings.json");

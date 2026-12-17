@@ -1,0 +1,420 @@
+using KrioPC.Core.Models;
+
+namespace KrioPC.Core.Services;
+
+/// <summary>
+/// Windows 10/11 Home ve standart Pro sürümleri için Akıllı Kalkan koruma motoru.
+/// Seçilen klasörlerin ve kullanıcı profili alanlarının temiz referans görüntüsünü (baseline) alır
+/// ve bilgisayar yeniden başlatıldığında (KrioPC.Service aracılığıyla) değişiklikleri geri alır.
+/// </summary>
+public sealed class SmartShieldEngine : IProtectionEngine
+{
+    private readonly SettingsService _settingsService;
+    private readonly string _baselineRoot;
+
+    public SmartShieldEngine(SettingsService settingsService, string? customBaselineRoot = null)
+    {
+        _settingsService = settingsService;
+        string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        _baselineRoot = customBaselineRoot ?? Path.Combine(programData, "KrioPC", "Baseline");
+    }
+
+    public Task<ProtectionOverview> GetOverviewAsync(CancellationToken cancellationToken = default)
+    {
+        KrioSettings settings = _settingsService.Load();
+        WindowsEditionInfo edition = WindowsEditionDetector.DetectCurrent();
+        List<DriveProtectionInfo> drives = EnumerateFixedDrives(settings);
+
+        var exclusions = settings.SmartShieldExclusions
+            .Select(p =>
+            {
+                string volume = p.Length >= 2 && p[1] == ':' ? p[..2].ToUpperInvariant() : string.Empty;
+                string rel = p.Length > 2 && p[1] == ':' ? p[2..] : p;
+                return new ExclusionItem { Volume = volume, Path = rel };
+            })
+            .ToList();
+
+        long baselineBytes = CalculateDirectorySize(_baselineRoot);
+        int baselineMb = (int)(baselineBytes / (1024 * 1024));
+
+        var overview = new ProtectionOverview
+        {
+            EngineMode = "Akıllı Kalkan (Home / Pro Uyumlu)",
+            IsUwfEngine = false,
+            IsUwfInstalled = true, // Akıllı Kalkan ek Windows özelliği gerektirmez
+            IsFilterEnabledCurrent = settings.SmartShieldEnabled,
+            IsFilterEnabledNextBoot = settings.SmartShieldEnabled,
+            WindowsCaption = edition.ProductName,
+            Drives = drives,
+            Exclusions = exclusions,
+            Overlay = new OverlayStatus
+            {
+                OverlayType = "Disk (Referans)",
+                MaxSizeMb = Math.Max(settings.PreferredOverlaySizeMb, Math.Max(512, baselineMb)),
+                ConsumptionMb = baselineMb,
+                AvailableSpaceMb = Math.Max(0, settings.PreferredOverlaySizeMb - baselineMb)
+            }
+        };
+
+        return Task.FromResult(overview);
+    }
+
+    public Task<OperationResult> EnableUwfFeatureAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(new OperationResult(
+            true,
+            "Bu bilgisayar Akıllı Kalkan motoruyla çalışmaktadır; ek Windows özelliği kurulumu gerekmez."));
+    }
+
+    public async Task<OperationResult> EnableFilterAsync(CancellationToken cancellationToken = default)
+    {
+        KrioSettings settings = _settingsService.Load();
+        if (settings.SmartShieldProtectedDrives.Count == 0)
+        {
+            string sysDrive = Path.GetPathRoot(Environment.SystemDirectory)?.TrimEnd('\\') ?? "C:";
+            settings.SmartShieldProtectedDrives.Add(sysDrive);
+        }
+
+        EnsureDefaultProtectedFolders(settings);
+        await Task.Run(() => CaptureBaseline(settings, cancellationToken), cancellationToken);
+
+        settings.SmartShieldEnabled = true;
+        _settingsService.Save(settings);
+
+        return new OperationResult(
+            true,
+            "Akıllı Kalkan koruması etkinleştirildi ve temiz referans görüntüsü alındı. Bilgisayar her açıldığında korunan alanlar bu duruma döndürülecektir.",
+            RequiresRestart: false);
+    }
+
+    public Task<OperationResult> DisableFilterAsync(CancellationToken cancellationToken = default)
+    {
+        KrioSettings settings = _settingsService.Load();
+        settings.SmartShieldEnabled = false;
+        _settingsService.Save(settings);
+
+        return Task.FromResult(new OperationResult(
+            true,
+            "Akıllı Kalkan koruması devre dışı bırakıldı (Bakım modu). Yapacağınız değişiklikler kalıcı olacaktır."));
+    }
+
+    public Task<OperationResult> ProtectDriveAsync(string driveLetter, CancellationToken cancellationToken = default)
+    {
+        string normalized = NormalizeDriveLetter(driveLetter);
+        KrioSettings settings = _settingsService.Load();
+
+        if (!settings.SmartShieldProtectedDrives.Contains(normalized, StringComparer.OrdinalIgnoreCase))
+        {
+            settings.SmartShieldProtectedDrives.Add(normalized);
+            _settingsService.Save(settings);
+        }
+
+        return Task.FromResult(new OperationResult(
+            true,
+            $"{normalized} sürücüsü Akıllı Kalkan koruma listesine eklendi."));
+    }
+
+    public Task<OperationResult> UnprotectDriveAsync(string driveLetter, CancellationToken cancellationToken = default)
+    {
+        string normalized = NormalizeDriveLetter(driveLetter);
+        KrioSettings settings = _settingsService.Load();
+
+        settings.SmartShieldProtectedDrives.RemoveAll(d => d.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+        _settingsService.Save(settings);
+
+        return Task.FromResult(new OperationResult(
+            true,
+            $"{normalized} sürücüsü Akıllı Kalkan koruma listesinden çıkarıldı."));
+    }
+
+    public Task<OperationResult> ConfigureOverlayAsync(string overlayType, int maxSizeMb, CancellationToken cancellationToken = default)
+    {
+        KrioSettings settings = _settingsService.Load();
+        settings.PreferredOverlayType = overlayType;
+        settings.PreferredOverlaySizeMb = Math.Clamp(maxSizeMb, 512, 32768);
+        _settingsService.Save(settings);
+
+        return Task.FromResult(new OperationResult(true, "Akıllı Kalkan depolama ayarları kaydedildi."));
+    }
+
+    public Task<OperationResult> AddExclusionAsync(string fullPath, CancellationToken cancellationToken = default)
+    {
+        string cleaned = fullPath.Trim().Trim('"');
+        if (string.IsNullOrWhiteSpace(cleaned) || cleaned.Length < 3 || cleaned[1] != ':')
+            return Task.FromResult(new OperationResult(false, "Lütfen geçerli bir dosya veya klasör yolu girin."));
+
+        KrioSettings settings = _settingsService.Load();
+        if (!settings.SmartShieldExclusions.Contains(cleaned, StringComparer.OrdinalIgnoreCase))
+        {
+            settings.SmartShieldExclusions.Add(cleaned);
+            _settingsService.Save(settings);
+        }
+
+        return Task.FromResult(new OperationResult(true, $"'{cleaned}' yolu istisna listesine eklendi."));
+    }
+
+    public Task<OperationResult> RemoveExclusionAsync(string fullPath, CancellationToken cancellationToken = default)
+    {
+        string cleaned = fullPath.Trim().Trim('"');
+        KrioSettings settings = _settingsService.Load();
+        settings.SmartShieldExclusions.RemoveAll(p => p.Equals(cleaned, StringComparison.OrdinalIgnoreCase));
+        _settingsService.Save(settings);
+
+        return Task.FromResult(new OperationResult(true, $"'{cleaned}' yolu istisna listesinden kaldırıldı."));
+    }
+
+    public async Task<OperationResult> RestartComputerAsync(CancellationToken cancellationToken = default)
+    {
+        string shutdownPath = Path.Combine(Environment.SystemDirectory, "shutdown.exe");
+        ProcessExecutionResult result = await ProcessRunner.RunAsync(
+            shutdownPath,
+            "/r /t 3 /c \"KrioPC koruma ayarlarının uygulanması için bilgisayar yeniden başlatılıyor.\"",
+            15_000,
+            cancellationToken);
+
+        return result.ExitCode == 0
+            ? new OperationResult(true, "Bilgisayar 3 saniye içinde yeniden başlatılacak.")
+            : new OperationResult(false, $"Yeniden başlatma komutu gönderilemedi: {result.CombinedOutput}");
+    }
+
+    /// <summary>
+    /// Bilgisayar açılışında KrioPC.Service tarafından çağrılır; korunan klasörleri temiz referansa döndürür.
+    /// </summary>
+    public int RestoreAllFromBaseline(CancellationToken cancellationToken = default)
+    {
+        KrioSettings settings = _settingsService.Load();
+        if (!settings.SmartShieldEnabled)
+            return 0;
+
+        int restoredCount = 0;
+        foreach (string folder in settings.SmartShieldProtectedFolders)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!Directory.Exists(folder))
+                continue;
+
+            string snapshotDir = GetSnapshotPathFor(folder);
+            if (!Directory.Exists(snapshotDir))
+                continue;
+
+            restoredCount += SyncDirectory(snapshotDir, folder, settings.SmartShieldExclusions, cancellationToken);
+        }
+
+        return restoredCount;
+    }
+
+    /// <summary>
+    /// Korunan klasörlerin anlık temiz kopyasını (baseline) oluşturur.
+    /// </summary>
+    public void CaptureBaseline(KrioSettings settings, CancellationToken cancellationToken = default)
+    {
+        Directory.CreateDirectory(_baselineRoot);
+
+        foreach (string folder in settings.SmartShieldProtectedFolders)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!Directory.Exists(folder))
+                continue;
+
+            string snapshotDir = GetSnapshotPathFor(folder);
+            SyncDirectory(folder, snapshotDir, settings.SmartShieldExclusions, cancellationToken);
+        }
+    }
+
+    private string GetSnapshotPathFor(string sourceFolder)
+    {
+        string safeKey = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(sourceFolder.ToUpperInvariant())))[..16];
+        return Path.Combine(_baselineRoot, safeKey);
+    }
+
+    /// <summary>
+    /// Hedef klasörü kaynak klasörle birebir eşitler (istisna yollarına dokunmaz).
+    /// </summary>
+    internal static int SyncDirectory(
+        string sourceDir,
+        string targetDir,
+        IReadOnlyList<string> exclusions,
+        CancellationToken cancellationToken = default)
+    {
+        int changes = 0;
+        Directory.CreateDirectory(targetDir);
+
+        // 1. Hedefte olup kaynakta olmayan dosya ve klasörleri sil (istisnalar hariç)
+        foreach (string targetFile in Directory.EnumerateFiles(targetDir))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (IsExcluded(targetFile, exclusions))
+                continue;
+
+            string fileName = Path.GetFileName(targetFile);
+            string expectedSource = Path.Combine(sourceDir, fileName);
+            if (!File.Exists(expectedSource))
+            {
+                try
+                {
+                    File.SetAttributes(targetFile, FileAttributes.Normal);
+                    File.Delete(targetFile);
+                    changes++;
+                }
+                catch { /* kilitli dosya varsa atla */ }
+            }
+        }
+
+        foreach (string targetSubDir in Directory.EnumerateDirectories(targetDir))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (IsExcluded(targetSubDir, exclusions))
+                continue;
+
+            string dirName = Path.GetFileName(targetSubDir);
+            string expectedSource = Path.Combine(sourceDir, dirName);
+            if (!Directory.Exists(expectedSource))
+            {
+                try
+                {
+                    Directory.Delete(targetSubDir, recursive: true);
+                    changes++;
+                }
+                catch { /* kilitli klasör varsa atla */ }
+            }
+        }
+
+        // 2. Kaynaktaki dosyaları hedefe kopyala (yalnızca eksik veya değişmişse)
+        foreach (string sourceFile in Directory.EnumerateFiles(sourceDir))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string fileName = Path.GetFileName(sourceFile);
+            string targetFile = Path.Combine(targetDir, fileName);
+
+            if (IsExcluded(targetFile, exclusions))
+                continue;
+
+            try
+            {
+                var srcInfo = new FileInfo(sourceFile);
+                var dstInfo = new FileInfo(targetFile);
+
+                if (!dstInfo.Exists ||
+                    srcInfo.Length != dstInfo.Length ||
+                    srcInfo.LastWriteTimeUtc != dstInfo.LastWriteTimeUtc)
+                {
+                    File.Copy(sourceFile, targetFile, overwrite: true);
+                    File.SetLastWriteTimeUtc(targetFile, srcInfo.LastWriteTimeUtc);
+                    changes++;
+                }
+            }
+            catch { /* erişim hatasında atla */ }
+        }
+
+        // 3. Alt klasörleri özyinelemeli eşitle
+        foreach (string sourceSubDir in Directory.EnumerateDirectories(sourceDir))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string dirName = Path.GetFileName(sourceSubDir);
+            string targetSubDir = Path.Combine(targetDir, dirName);
+
+            if (IsExcluded(targetSubDir, exclusions))
+                continue;
+
+            changes += SyncDirectory(sourceSubDir, targetSubDir, exclusions, cancellationToken);
+        }
+
+        return changes;
+    }
+
+    private static bool IsExcluded(string path, IReadOnlyList<string> exclusions)
+    {
+        foreach (string excl in exclusions)
+        {
+            if (string.IsNullOrWhiteSpace(excl))
+                continue;
+
+            string normalizedExcl = excl.TrimEnd('\\');
+            if (path.Equals(normalizedExcl, StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith(normalizedExcl + "\\", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void EnsureDefaultProtectedFolders(KrioSettings settings)
+    {
+        if (settings.SmartShieldProtectedFolders.Count > 0)
+            return;
+
+        string[] defaults =
+        [
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+        ];
+
+        foreach (string folder in defaults)
+        {
+            if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder) &&
+                !settings.SmartShieldProtectedFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
+            {
+                settings.SmartShieldProtectedFolders.Add(folder);
+            }
+        }
+    }
+
+    private static List<DriveProtectionInfo> EnumerateFixedDrives(KrioSettings settings)
+    {
+        string systemDrive = Path.GetPathRoot(Environment.SystemDirectory)?.TrimEnd('\\') ?? "C:";
+        var list = new List<DriveProtectionInfo>();
+
+        foreach (DriveInfo drive in DriveInfo.GetDrives())
+        {
+            if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+                continue;
+
+            string letter = drive.Name.TrimEnd('\\');
+            bool isProtected = settings.SmartShieldProtectedDrives.Any(d => d.Equals(letter, StringComparison.OrdinalIgnoreCase));
+
+            list.Add(new DriveProtectionInfo
+            {
+                DriveLetter = letter,
+                VolumeLabel = drive.VolumeLabel,
+                FileSystem = drive.DriveFormat,
+                TotalSizeGb = drive.TotalSize / 1_073_741_824.0,
+                FreeSpaceGb = drive.AvailableFreeSpace / 1_073_741_824.0,
+                IsSystemDrive = letter.Equals(systemDrive, StringComparison.OrdinalIgnoreCase),
+                IsProtectedCurrent = settings.SmartShieldEnabled && isProtected,
+                IsProtectedNextBoot = settings.SmartShieldEnabled && isProtected
+            });
+        }
+
+        return list;
+    }
+
+    private static long CalculateDirectorySize(string path)
+    {
+        if (!Directory.Exists(path))
+            return 0;
+
+        long total = 0;
+        try
+        {
+            foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+            {
+                try { total += new FileInfo(file).Length; } catch { /* yok say */ }
+            }
+        }
+        catch { /* yok say */ }
+
+        return total;
+    }
+
+    private static string NormalizeDriveLetter(string driveLetter)
+    {
+        string trimmed = driveLetter.Trim().TrimEnd('\\').ToUpperInvariant();
+        if (trimmed.Length == 1 && char.IsLetter(trimmed[0]))
+            return $"{trimmed}:";
+        return trimmed;
+    }
+}

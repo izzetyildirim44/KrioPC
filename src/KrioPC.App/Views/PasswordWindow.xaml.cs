@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using KrioPC.Core.Security;
 using KrioPC.Core.Services;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 
 namespace KrioPC.App.Views;
 
