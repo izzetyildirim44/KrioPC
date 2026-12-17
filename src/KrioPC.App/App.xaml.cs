@@ -1,6 +1,5 @@
 using System.Windows;
 using KrioPC.App.Views;
-using KrioPC.Core.Licensing;
 using KrioPC.Core.Localization;
 using KrioPC.Core.Services;
 using Application = System.Windows.Application;
@@ -18,20 +17,6 @@ public partial class App : Application
         var settingsService = new SettingsService();
         var settings = settingsService.Load();
         LocalizationService.Instance.SetLanguage(settings.LanguageCode);
-
-        // 7 günlük deneme / ECDSA lisans kontrolü
-        var licenseService = new LicenseService(settingsService);
-        LicenseStatus licenseStatus = licenseService.EvaluateCurrentStatus();
-        if (!licenseStatus.IsAccessAllowed)
-        {
-            var licenseWindow = new LicenseWindow(licenseService, requireActivation: true);
-            bool? activated = licenseWindow.ShowDialog();
-            if (activated != true)
-            {
-                Shutdown();
-                return;
-            }
-        }
 
         if (!startMinimized || !settings.HasPassword)
         {

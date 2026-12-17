@@ -145,7 +145,6 @@ public sealed class KrioSettings
     public bool PendingOneTimeRefreeze { get; set; }
     public MaintenanceSchedule Maintenance { get; set; } = new();
     public string LanguageCode { get; set; } = "auto";
-    public string? LicenseKey { get; set; }
     public string UpdateManifestUrl { get; set; } = "https://evrakhane.com.tr/kriopc/version.json";
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
 

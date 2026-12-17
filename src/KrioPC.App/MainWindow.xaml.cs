@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Controls;
 using KrioPC.App.Services;
 using KrioPC.App.Views;
-using KrioPC.Core.Licensing;
 using KrioPC.Core.Localization;
 using KrioPC.Core.Models;
 using KrioPC.Core.Network;
@@ -23,7 +22,6 @@ public partial class MainWindow : Window
     private readonly SettingsService _settingsService;
     private readonly UsbStorageService _usbStorageService;
     private readonly MaintenanceService _maintenanceService;
-    private readonly LicenseService _licenseService;
     private readonly UpdateService _updateService;
     private readonly TrayIconService _trayIconService;
     private readonly GlobalHotkeyService _hotkeyService;
@@ -43,7 +41,6 @@ public partial class MainWindow : Window
         _settingsService = settingsService;
         _usbStorageService = new UsbStorageService();
         _maintenanceService = new MaintenanceService(settingsService);
-        _licenseService = new LicenseService(settingsService);
         _updateService = new UpdateService();
         _trayIconService = new TrayIconService();
         _hotkeyService = new GlobalHotkeyService();
@@ -53,7 +50,6 @@ public partial class MainWindow : Window
         InitializeLanguageSelector();
         InitializeLanSettings();
         InitializeMaintenanceAndUsbUi();
-        RefreshLicenseBadge();
 
         _trayIconService.OpenRequested += (_, _) => Dispatcher.Invoke(PromptAndShowWindow);
         _trayIconService.RefreshRequested += async (_, _) => await Dispatcher.InvokeAsync(RefreshStateAsync);
@@ -217,27 +213,6 @@ public partial class MainWindow : Window
         OverlayProgressBar.Value = overview.Overlay.UsagePercentage;
         OverlaySizeTextBox.Text = overview.Overlay.MaxSizeMb.ToString();
         OverlayTypeComboBox.SelectedIndex = overview.Overlay.OverlayType.Equals("Disk", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-    }
-
-    private void RefreshLicenseBadge()
-    {
-        LicenseStatus status = _licenseService.EvaluateCurrentStatus();
-        LicenseBadgeButton.Content = status.Mode switch
-        {
-            LicenseMode.Licensed => $"Lisanslı ({status.ActiveLicense?.LicensedTo})",
-            LicenseMode.TrialActive => $"Deneme: {status.TrialDaysRemaining} gün",
-            _ => "Lisans Gerekli"
-        };
-    }
-
-    private void LicenseBadgeButton_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new LicenseWindow(_licenseService, requireActivation: false)
-        {
-            Owner = this
-        };
-        dialog.ShowDialog();
-        RefreshLicenseBadge();
     }
 
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)

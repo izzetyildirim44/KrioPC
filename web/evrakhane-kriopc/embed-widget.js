@@ -45,7 +45,7 @@
 
   const fab = document.createElement("button");
   fab.className = "kriopc-fab";
-  fab.innerHTML = `<img src="${BASE_URL}assets/kriopc.png" alt="KrioPC" /><span>KrioPC • 7 Gün Ücretsiz</span>`;
+  fab.innerHTML = `<img src="${BASE_URL}assets/kriopc.png" alt="KrioPC" /><span>KrioPC • Açık Kaynak</span>`;
 
   const backdrop = document.createElement("div");
   backdrop.className = "kriopc-modal-backdrop";
