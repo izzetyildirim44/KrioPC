@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.1",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.7.1.exe",
-    "sha256":  "FA630D8F0CF0B6E7A41AA62A1F39E274218275C75C61CAB14AF4A5B84FE72C74",
-    "releaseNotes":  "UWF sürücü korumada otomatik filter enable sırası, Windows hata kodu görünürlüğü ve kurulum sonu yönetici başlatma (shellexec) düzeltmeleri.",
+    "version":  "0.7.2",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.7.2.exe",
+    "sha256":  "9B2D245FD0FC1750130A040BF904E330EA8A17751632D45D6DF7490AAD6D5DDB",
+    "releaseNotes":  "Windows 10/11 Pro Education sürümünde Microsoft UWF kısıtlaması (0x80070005) nedeniyle otomatik Akıllı Kalkan motoru seçimi düzeltildi.",
     "publishedAt":  "2026-12-17"
 }

@@ -63,7 +63,12 @@ public static class WindowsEditionDetector
 
     public static WindowsEditionInfo Evaluate(string productName, string editionId)
     {
-        bool supportsUwf = UwfSupportedKeywords.Any(keyword =>
+        // Windows 10/11 "Pro Education", Pro tabanlı olduğu için Microsoft tarafından UWF engellidir (0x80070005).
+        bool isProEducation =
+            productName.Contains("Pro Education", StringComparison.OrdinalIgnoreCase) ||
+            editionId.Equals("ProEducation", StringComparison.OrdinalIgnoreCase);
+
+        bool supportsUwf = !isProEducation && UwfSupportedKeywords.Any(keyword =>
             productName.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
             editionId.Contains(keyword, StringComparison.OrdinalIgnoreCase));
 

@@ -5,7 +5,7 @@ namespace KrioPC.Core.Tests;
 public sealed class WindowsEditionDetectorTests
 {
     [Theory]
-    [InlineData("Windows 11 Pro Education", "ProEducation", true, ProtectionEngineType.Uwf)]
+    [InlineData("Windows 11 Pro Education", "ProEducation", false, ProtectionEngineType.SmartShield)]
     [InlineData("Windows 10 Education", "Education", true, ProtectionEngineType.Uwf)]
     [InlineData("Windows 11 Enterprise", "Enterprise", true, ProtectionEngineType.Uwf)]
     [InlineData("Windows 10 Enterprise LTSC 2021", "EnterpriseS", true, ProtectionEngineType.Uwf)]
