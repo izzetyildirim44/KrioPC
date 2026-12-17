@@ -123,12 +123,19 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
             return new OperationResult(false, "Geçersiz sürücü harfi.");
 
         if (!File.Exists(UwfMgrPath))
-            return new OperationResult(false, "UWF özelliği kurulu değil.");
+            return new OperationResult(false, "UWF özelliği kurulu değil. Önce üstteki 'UWF Özelliğini Etkinleştir' düğmesine basın.");
+
+        // UWF, genel filtre etkinleştirilmeden sürücü korumaya izin vermez; önce filtreyi etkinleştir.
+        await ProcessRunner.RunAsync(UwfMgrPath, "filter enable", 30_000, cancellationToken);
 
         ProcessExecutionResult result = await ProcessRunner.RunAsync(UwfMgrPath, $"volume protect {normalized}", 30_000, cancellationToken);
-        return result.ExitCode == 0
-            ? new OperationResult(true, $"{normalized} sürücüsü koruma kapsamına alındı. Yeniden başlatma sonrasında geçerli olacaktır.", true, result.CombinedOutput)
-            : new OperationResult(false, $"{normalized} sürücüsü korumaya alınamadı: {result.CombinedOutput}", false, result.CombinedOutput);
+        if (result.ExitCode == 0)
+            return new OperationResult(true, $"{normalized} sürücüsü koruma kapsamına alındı. Yeniden başlatma sonrasında geçerli olacaktır.", true, result.CombinedOutput);
+
+        string detail = string.IsNullOrWhiteSpace(result.CombinedOutput)
+            ? $"Hata kodu: 0x{result.ExitCode:X8} (UWF etkinleştirildikten sonra bilgisayarın bir kez yeniden başlatılmış olması gerekir.)"
+            : result.CombinedOutput;
+        return new OperationResult(false, $"{normalized} sürücüsü korumaya alınamadı: {detail}", false, detail);
     }
 
     public async Task<OperationResult> UnprotectDriveAsync(string driveLetter, CancellationToken cancellationToken = default)
