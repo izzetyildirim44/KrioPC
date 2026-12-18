@@ -9,6 +9,19 @@ namespace KrioPC.Core.Services;
 /// </summary>
 public sealed class SmartShieldEngine : IProtectionEngine
 {
+    private static readonly EnumerationOptions SafeEnumerateOptions = new()
+    {
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.ReparsePoint
+    };
+
+    private static readonly EnumerationOptions SafeRecursiveEnumerateOptions = new()
+    {
+        IgnoreInaccessible = true,
+        RecurseSubdirectories = true,
+        AttributesToSkip = FileAttributes.ReparsePoint
+    };
+
     private readonly SettingsService _settingsService;
     private readonly string _baselineRoot;
 
@@ -76,7 +89,21 @@ public sealed class SmartShieldEngine : IProtectionEngine
         }
 
         EnsureDefaultProtectedFolders(settings);
-        await Task.Run(() => CaptureBaseline(settings, cancellationToken), cancellationToken);
+
+        try
+        {
+            await Task.Run(() => CaptureBaseline(settings, cancellationToken), cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return new OperationResult(
+                false,
+                $"Temiz referans görüntüsü alınırken hata oluştu: {ex.Message}");
+        }
 
         settings.SmartShieldEnabled = true;
         _settingsService.Save(settings);
@@ -85,7 +112,14 @@ public sealed class SmartShieldEngine : IProtectionEngine
         string serviceExe = Path.Combine(AppContext.BaseDirectory, "KrioPC.Service.exe");
         if (File.Exists(serviceExe))
         {
-            await ProcessRunner.RunAsync(serviceExe, "--install", 15_000, cancellationToken);
+            ProcessExecutionResult installResult = await ProcessRunner.RunAsync(serviceExe, "--install", 15_000, cancellationToken);
+            if (installResult.ExitCode != 0)
+            {
+                return new OperationResult(
+                    true,
+                    $"Akıllı Kalkan koruması etkinleştirildi ve referans görüntüsü alındı; ancak başlangıç görevi kurulamadı: {installResult.CombinedOutput}",
+                    RequiresRestart: false);
+            }
         }
 
         return new OperationResult(
@@ -244,90 +278,143 @@ public sealed class SmartShieldEngine : IProtectionEngine
         IReadOnlyList<string> exclusions,
         CancellationToken cancellationToken = default)
     {
+        if (IsReparsePoint(sourceDir) || IsReparsePoint(targetDir))
+            return 0;
+
         int changes = 0;
-        Directory.CreateDirectory(targetDir);
-
-        // 1. Hedefte olup kaynakta olmayan dosya ve klasörleri sil (istisnalar hariç)
-        foreach (string targetFile in Directory.EnumerateFiles(targetDir))
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (IsExcluded(targetFile, exclusions))
-                continue;
-
-            string fileName = Path.GetFileName(targetFile);
-            string expectedSource = Path.Combine(sourceDir, fileName);
-            if (!File.Exists(expectedSource))
-            {
-                try
-                {
-                    File.SetAttributes(targetFile, FileAttributes.Normal);
-                    File.Delete(targetFile);
-                    changes++;
-                }
-                catch { /* kilitli dosya varsa atla */ }
-            }
+            Directory.CreateDirectory(targetDir);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return 0;
         }
 
-        foreach (string targetSubDir in Directory.EnumerateDirectories(targetDir))
+        // 1. Hedefte olup kaynakta olmayan dosya ve klasörleri sil (istisnalar hariç)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (IsExcluded(targetSubDir, exclusions))
-                continue;
-
-            string dirName = Path.GetFileName(targetSubDir);
-            string expectedSource = Path.Combine(sourceDir, dirName);
-            if (!Directory.Exists(expectedSource))
+            foreach (string targetFile in Directory.EnumerateFiles(targetDir, "*", SafeEnumerateOptions))
             {
-                try
+                cancellationToken.ThrowIfCancellationRequested();
+                if (IsExcluded(targetFile, exclusions))
+                    continue;
+
+                string fileName = Path.GetFileName(targetFile);
+                string expectedSource = Path.Combine(sourceDir, fileName);
+                if (!File.Exists(expectedSource))
                 {
-                    Directory.Delete(targetSubDir, recursive: true);
-                    changes++;
+                    try
+                    {
+                        File.SetAttributes(targetFile, FileAttributes.Normal);
+                        File.Delete(targetFile);
+                        changes++;
+                    }
+                    catch { /* kilitli dosya varsa atla */ }
                 }
-                catch { /* kilitli klasör varsa atla */ }
             }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            /* erişilemeyen hedef klasörü atla */
+        }
+
+        try
+        {
+            foreach (string targetSubDir in Directory.EnumerateDirectories(targetDir, "*", SafeEnumerateOptions))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (IsExcluded(targetSubDir, exclusions) || IsReparsePoint(targetSubDir))
+                    continue;
+
+                string dirName = Path.GetFileName(targetSubDir);
+                string expectedSource = Path.Combine(sourceDir, dirName);
+                if (!Directory.Exists(expectedSource))
+                {
+                    try
+                    {
+                        Directory.Delete(targetSubDir, recursive: true);
+                        changes++;
+                    }
+                    catch { /* kilitli klasör varsa atla */ }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            /* erişilemeyen hedef alt klasörünü atla */
         }
 
         // 2. Kaynaktaki dosyaları hedefe kopyala (yalnızca eksik veya değişmişse)
-        foreach (string sourceFile in Directory.EnumerateFiles(sourceDir))
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            string fileName = Path.GetFileName(sourceFile);
-            string targetFile = Path.Combine(targetDir, fileName);
-
-            if (IsExcluded(targetFile, exclusions))
-                continue;
-
-            try
+            foreach (string sourceFile in Directory.EnumerateFiles(sourceDir, "*", SafeEnumerateOptions))
             {
-                var srcInfo = new FileInfo(sourceFile);
-                var dstInfo = new FileInfo(targetFile);
+                cancellationToken.ThrowIfCancellationRequested();
+                string fileName = Path.GetFileName(sourceFile);
+                string targetFile = Path.Combine(targetDir, fileName);
 
-                if (!dstInfo.Exists ||
-                    srcInfo.Length != dstInfo.Length ||
-                    srcInfo.LastWriteTimeUtc != dstInfo.LastWriteTimeUtc)
+                if (IsExcluded(sourceFile, exclusions) || IsExcluded(targetFile, exclusions))
+                    continue;
+
+                try
                 {
-                    File.Copy(sourceFile, targetFile, overwrite: true);
-                    File.SetLastWriteTimeUtc(targetFile, srcInfo.LastWriteTimeUtc);
-                    changes++;
+                    var srcInfo = new FileInfo(sourceFile);
+                    var dstInfo = new FileInfo(targetFile);
+
+                    if (!dstInfo.Exists ||
+                        srcInfo.Length != dstInfo.Length ||
+                        srcInfo.LastWriteTimeUtc != dstInfo.LastWriteTimeUtc)
+                    {
+                        File.Copy(sourceFile, targetFile, overwrite: true);
+                        File.SetLastWriteTimeUtc(targetFile, srcInfo.LastWriteTimeUtc);
+                        changes++;
+                    }
                 }
+                catch { /* erişim hatasında atla */ }
             }
-            catch { /* erişim hatasında atla */ }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            /* erişilemeyen kaynak klasörünü atla */
         }
 
-        // 3. Alt klasörleri özyinelemeli eşitle
-        foreach (string sourceSubDir in Directory.EnumerateDirectories(sourceDir))
+        // 3. Alt klasörleri özyinelemeli eşitle (kavşak noktaları / sembolik bağlar hariç)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            string dirName = Path.GetFileName(sourceSubDir);
-            string targetSubDir = Path.Combine(targetDir, dirName);
+            foreach (string sourceSubDir in Directory.EnumerateDirectories(sourceDir, "*", SafeEnumerateOptions))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (IsReparsePoint(sourceSubDir))
+                    continue;
 
-            if (IsExcluded(targetSubDir, exclusions))
-                continue;
+                string dirName = Path.GetFileName(sourceSubDir);
+                string targetSubDir = Path.Combine(targetDir, dirName);
 
-            changes += SyncDirectory(sourceSubDir, targetSubDir, exclusions, cancellationToken);
+                if (IsExcluded(sourceSubDir, exclusions) || IsExcluded(targetSubDir, exclusions))
+                    continue;
+
+                changes += SyncDirectory(sourceSubDir, targetSubDir, exclusions, cancellationToken);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            /* erişilemeyen kaynak alt klasörünü atla */
         }
 
         return changes;
+    }
+
+    private static bool IsReparsePoint(string path)
+    {
+        try
+        {
+            return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool IsExcluded(string path, IReadOnlyList<string> exclusions)
@@ -407,7 +494,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
         long total = 0;
         try
         {
-            foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(path, "*", SafeRecursiveEnumerateOptions))
             {
                 try { total += new FileInfo(file).Length; } catch { /* yok say */ }
             }

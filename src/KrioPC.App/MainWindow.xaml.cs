@@ -257,7 +257,38 @@ public partial class MainWindow : Window
 
         pulseBrush.BeginAnimation(SolidColorBrush.ColorProperty, animation);
         SettingsButton.Background = pulseBrush;
-        FooterStatusText.Text = $"Yeni sürüm mevcut: v{latestVersion} — güncellemek için yeşil yanıp sönen Ayarlar simgesine tıklayın.";
+
+        // Yenile butonunun solundaki "Güncelleme Mevcut" uyarısını yanıp sönen şekilde göster
+        UpdateAvailableButton.Visibility = Visibility.Visible;
+        UpdateAvailableButton.ToolTip = $"Yeni sürüm hazır (v{latestVersion})! Güncellemek için tıklayın.";
+        UpdateAvailableButton.Background = pulseBrush;
+        var blinkAnimation = new DoubleAnimation
+        {
+            From = 1.0,
+            To = 0.55,
+            Duration = new Duration(TimeSpan.FromMilliseconds(650)),
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever
+        };
+        UpdateAvailableButton.BeginAnimation(OpacityProperty, blinkAnimation);
+
+        FooterStatusText.Text = $"Yeni sürüm mevcut: v{latestVersion} — güncellemek için 'Güncelleme Mevcut' uyarısına veya Ayarlar simgesine tıklayın.";
+    }
+
+    private async void UpdateAvailableButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await CheckAndApplyUpdatesAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Güncelleme işlemi başlatılırken hata oluştu: {ex.Message}",
+                "KrioPC — Hata",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
     }
 
     private void SettingsButton_Click(object sender, RoutedEventArgs e)
@@ -378,12 +409,9 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes)
             return;
 
-        SetBusy(true, "UWF özelliği etkinleştiriliyor, lütfen bekleyin...");
-        OperationResult result = await _engine.EnableUwfFeatureAsync();
-        SetBusy(false, result.Message);
-
-        ShowOperationResult(result);
-        await RefreshStateAsync();
+        await ExecuteProtectedOperationAsync(
+            "UWF özelliği etkinleştiriliyor, lütfen bekleyin...",
+            () => _engine.EnableUwfFeatureAsync());
     }
 
     private async void ToggleFilterButton_Click(object sender, RoutedEventArgs e)
@@ -399,14 +427,9 @@ public partial class MainWindow : Window
         if (MessageBox.Show(prompt, "KrioPC — Onay", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        SetBusy(true, willEnable ? "Koruma etkinleştiriliyor..." : "Koruma devre dışı bırakılıyor...");
-        OperationResult result = willEnable
-            ? await _engine.EnableFilterAsync()
-            : await _engine.DisableFilterAsync();
-        SetBusy(false, result.Message);
-
-        ShowOperationResult(result);
-        await RefreshStateAsync();
+        await ExecuteProtectedOperationAsync(
+            willEnable ? "Koruma etkinleştiriliyor..." : "Koruma devre dışı bırakılıyor...",
+            () => willEnable ? _engine.EnableFilterAsync() : _engine.DisableFilterAsync());
     }
 
     private async void ProtectDriveButton_Click(object sender, RoutedEventArgs e)
@@ -414,12 +437,9 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string driveLetter })
             return;
 
-        SetBusy(true, $"{driveLetter} sürücüsü korumaya alınıyor...");
-        OperationResult result = await _engine.ProtectDriveAsync(driveLetter);
-        SetBusy(false, result.Message);
-
-        ShowOperationResult(result);
-        await RefreshStateAsync();
+        await ExecuteProtectedOperationAsync(
+            $"{driveLetter} sürücüsü korumaya alınıyor...",
+            () => _engine.ProtectDriveAsync(driveLetter));
     }
 
     private async void UnprotectDriveButton_Click(object sender, RoutedEventArgs e)
@@ -427,12 +447,9 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string driveLetter })
             return;
 
-        SetBusy(true, $"{driveLetter} sürücüsünün koruması kaldırılıyor...");
-        OperationResult result = await _engine.UnprotectDriveAsync(driveLetter);
-        SetBusy(false, result.Message);
-
-        ShowOperationResult(result);
-        await RefreshStateAsync();
+        await ExecuteProtectedOperationAsync(
+            $"{driveLetter} sürücüsünün koruması kaldırılıyor...",
+            () => _engine.UnprotectDriveAsync(driveLetter));
     }
 
     private void BrowseExclusionButton_Click(object sender, RoutedEventArgs e)
@@ -457,15 +474,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        SetBusy(true, "İstisna ekleniyor...");
-        OperationResult result = await _engine.AddExclusionAsync(path);
-        SetBusy(false, result.Message);
-
-        if (result.Success)
-            ExclusionPathTextBox.Clear();
-
-        ShowOperationResult(result);
-        await RefreshStateAsync();
+        await ExecuteProtectedOperationAsync(
+            "İstisna ekleniyor...",
+            () => _engine.AddExclusionAsync(path),
+            result =>
+            {
+                if (result.Success)
+                    ExclusionPathTextBox.Clear();
+            });
     }
 
     private async void RemoveExclusionButton_Click(object sender, RoutedEventArgs e)
@@ -473,12 +489,9 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string fullPath })
             return;
 
-        SetBusy(true, "İstisna kaldırılıyor...");
-        OperationResult result = await _engine.RemoveExclusionAsync(fullPath);
-        SetBusy(false, result.Message);
-
-        ShowOperationResult(result);
-        await RefreshStateAsync();
+        await ExecuteProtectedOperationAsync(
+            "İstisna kaldırılıyor...",
+            () => _engine.RemoveExclusionAsync(fullPath));
     }
 
     private async void SaveOverlayButton_Click(object sender, RoutedEventArgs e)
@@ -490,18 +503,43 @@ public partial class MainWindow : Window
             return;
         }
 
-        SetBusy(true, "Önbellek ayarları kaydediliyor...");
-        OperationResult result = await _engine.ConfigureOverlayAsync(overlayType, sizeMb);
-        SetBusy(false, result.Message);
+        await ExecuteProtectedOperationAsync(
+            "Önbellek ayarları kaydediliyor...",
+            () => _engine.ConfigureOverlayAsync(overlayType, sizeMb),
+            result =>
+            {
+                if (result.Success)
+                {
+                    KrioSettings settings = _settingsService.Load();
+                    settings.PreferredOverlayType = overlayType;
+                    settings.PreferredOverlaySizeMb = sizeMb;
+                    _settingsService.Save(settings);
+                }
+            });
+    }
 
-        if (result.Success)
+    private async Task ExecuteProtectedOperationAsync(
+        string busyMessage,
+        Func<Task<OperationResult>> operation,
+        Action<OperationResult>? onCompleted = null)
+    {
+        SetBusy(true, busyMessage);
+        OperationResult result;
+        try
         {
-            KrioSettings settings = _settingsService.Load();
-            settings.PreferredOverlayType = overlayType;
-            settings.PreferredOverlaySizeMb = sizeMb;
-            _settingsService.Save(settings);
+            result = await operation();
+            onCompleted?.Invoke(result);
+        }
+        catch (Exception ex)
+        {
+            result = new OperationResult(false, $"İşlem sırasında beklenmeyen bir hata oluştu: {ex.Message}");
+        }
+        finally
+        {
+            SetBusy(false, string.Empty);
         }
 
+        FooterStatusText.Text = result.Message;
         ShowOperationResult(result);
         await RefreshStateAsync();
     }
@@ -748,12 +786,9 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes)
             return;
 
-        SetBusy(true, "Tek seferlik çözme hazırlanıyor...");
-        OperationResult result = await _maintenanceService.ScheduleOneTimeThawAsync(_engine);
-        SetBusy(false, result.Message);
-
-        ShowOperationResult(result);
-        await RefreshStateAsync();
+        await ExecuteProtectedOperationAsync(
+            "Tek seferlik çözme hazırlanıyor...",
+            () => _maintenanceService.ScheduleOneTimeThawAsync(_engine));
     }
 
     private void InitializeMaintenanceAndUsbUi()
@@ -814,8 +849,21 @@ public partial class MainWindow : Window
         };
 
         SetBusy(true, "Bakım takvimi kaydediliyor...");
-        OperationResult result = await _maintenanceService.SaveMaintenanceScheduleAsync(schedule);
-        SetBusy(false, result.Message);
+        OperationResult result;
+        try
+        {
+            result = await _maintenanceService.SaveMaintenanceScheduleAsync(schedule);
+        }
+        catch (Exception ex)
+        {
+            result = new OperationResult(false, $"Bakım takvimi kaydedilirken hata oluştu: {ex.Message}");
+        }
+        finally
+        {
+            SetBusy(false, string.Empty);
+        }
+
+        FooterStatusText.Text = result.Message;
         ShowOperationResult(result);
     }
 

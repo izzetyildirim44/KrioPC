@@ -1,9 +1,9 @@
 {
-  "version": "0.9.2",
-  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.2.exe",
-  "sha256": "fac3448b336e426b6f779e35cc07045f566d47100a6ad58675ced3d9e01822b5",
-  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.2.zip",
-  "patchSha256": "b799c177d0666382eb8c5fbbf5df9f84873a64bcc16827ecfde169a44e88d1dc",
-  "releaseNotes": "Ayarlar penceresinde Başlangıçta Sistem Tepsisi düğmesi aktifken yeşil, pasifken normal görünecek şekilde güncellendi. Tüm 5 ana sekme için ayrı başlıklar altında adım adım görselli Kullanım Kılavuzu eklendi.",
-  "publishedAt": "2026-12-17T20:45:30Z"
+    "version":  "0.9.3",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.3.exe",
+    "sha256":  "559230deaa5a10e26b7de5841109e9b778dac0c405398977e129c3ae018e9757",
+    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.3.zip",
+    "patchSha256":  "e8a90626601e51eb72dc199ae5472aef010ee6362723c0e42106d047568fc429",
+    "releaseNotes":  "Akıllı Kalkan koruması etkinleştirilirken Windows kavşak noktalarında (Documents/My Music vb.) oluşan sessiz çökme ve korumanın kaydedilmemesi hatası giderildi. Ana pencere ve uygulama geneline güvenli hata yakalama eklendi. Yeni sürüm algılandığında Yenile butonunun solunda yanıp sönen 'Güncelleme Mevcut' uyarısı eklendi.",
+    "publishedAt":  "2026-12-18T08:15:00Z"
 }

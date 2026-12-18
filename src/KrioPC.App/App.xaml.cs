@@ -1,8 +1,11 @@
+using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using KrioPC.App.Views;
 using KrioPC.Core.Localization;
 using KrioPC.Core.Services;
 using Application = System.Windows.Application;
+using MessageBox = System.Windows.MessageBox;
 
 namespace KrioPC.App;
 
@@ -10,6 +13,7 @@ public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
+        RegisterGlobalExceptionHandlers();
         base.OnStartup(e);
 
         bool startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
@@ -46,6 +50,51 @@ public partial class App : Application
         else
         {
             mainWindow.Show();
+        }
+    }
+
+    private void RegisterGlobalExceptionHandlers()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            WriteCrashLog("UI", args.Exception);
+            MessageBox.Show(
+                $"Beklenmeyen bir hata oluştu:\n{args.Exception.Message}\n\nAyrıntılar C:\\ProgramData\\KrioPC\\app-error.log dosyasına kaydedildi.",
+                "KrioPC — Hata",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            args.Handled = true;
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+                WriteCrashLog("AppDomain", ex);
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            WriteCrashLog("TaskScheduler", args.Exception);
+            args.SetObserved();
+        };
+    }
+
+    private static void WriteCrashLog(string source, Exception ex)
+    {
+        try
+        {
+            string logDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "KrioPC");
+            Directory.CreateDirectory(logDir);
+            string logPath = Path.Combine(logDir, "app-error.log");
+            File.AppendAllText(
+                logPath,
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{source}] {ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Günlük yazılamazsa uygulamayı engelleme
         }
     }
 }

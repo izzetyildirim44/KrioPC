@@ -164,7 +164,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                         <TextBlock Text="Yazılım Güncelleme" FontWeight="SemiBold" FontSize="14" />
-                                        <TextBlock x:Name="UpdateStatusText" Text="Mevcut sürüm: v0.9.2" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="UpdateStatusText" Text="Mevcut sürüm: v0.9.3" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <Button x:Name="UpdateActionButton"
                                             Grid.Column="1"

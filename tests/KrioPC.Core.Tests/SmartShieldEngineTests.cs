@@ -59,6 +59,77 @@ public sealed class SmartShieldEngineTests : IDisposable
         Assert.Equal("Bu silinmemeli", File.ReadAllText(newExcludedFile));
     }
 
+    [Fact]
+    public async Task EnableFilter_KavsakNoktalariniAtlamaliVeKorumayiKaydetmeli()
+    {
+        string protectedDir = Path.Combine(_tempRoot, "Belgeler");
+        string targetDir = Path.Combine(_tempRoot, "MuzikHedef");
+        string junctionPath = Path.Combine(protectedDir, "My Music");
+        string baselineDir = Path.Combine(_tempRoot, "BaselineJunction");
+        string settingsPath = Path.Combine(_tempRoot, "settings_junction.json");
+
+        Directory.CreateDirectory(protectedDir);
+        Directory.CreateDirectory(targetDir);
+        File.WriteAllText(Path.Combine(protectedDir, "not.txt"), "merhaba");
+        File.WriteAllText(Path.Combine(targetDir, "sarki.mp3"), "ses");
+
+        // Windows Documents altındaki My Music gibi bir kavşak noktası (junction) oluştur
+        using (var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = $"/c mklink /J \"{junctionPath}\" \"{targetDir}\"",
+            UseShellExecute = false,
+            CreateNoWindow = true
+        }))
+        {
+            proc?.WaitForExit(10_000);
+        }
+
+        var settingsService = new SettingsService(settingsPath);
+        var settings = new KrioSettings
+        {
+            SmartShieldProtectedFolders = [protectedDir]
+        };
+        settingsService.Save(settings);
+
+        var engine = new SmartShieldEngine(settingsService, baselineDir);
+        OperationResult result = await engine.EnableFilterAsync();
+
+        Assert.True(result.Success);
+        Assert.True(settingsService.Load().SmartShieldEnabled);
+        Assert.True(Directory.Exists(baselineDir));
+        // Kavşak noktası hedefi baseline içine kopyalanmamalı
+        Assert.Empty(Directory.GetFiles(baselineDir, "sarki.mp3", SearchOption.AllDirectories));
+        Assert.Single(Directory.GetFiles(baselineDir, "not.txt", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void CaptureBaseline_IstisnaKlasorunuKopyalamamali()
+    {
+        string protectedDir = Path.Combine(_tempRoot, "Dersler");
+        string excludedDir = Path.Combine(protectedDir, "BuyukArsiv");
+        string baselineDir = Path.Combine(_tempRoot, "BaselineExcl");
+        string settingsPath = Path.Combine(_tempRoot, "settings_excl.json");
+
+        Directory.CreateDirectory(protectedDir);
+        Directory.CreateDirectory(excludedDir);
+        File.WriteAllText(Path.Combine(protectedDir, "plan.txt"), "plan");
+        File.WriteAllText(Path.Combine(excludedDir, "video.bin"), "buyuk-dosya");
+
+        var settingsService = new SettingsService(settingsPath);
+        var settings = new KrioSettings
+        {
+            SmartShieldProtectedFolders = [protectedDir],
+            SmartShieldExclusions = [excludedDir]
+        };
+
+        var engine = new SmartShieldEngine(settingsService, baselineDir);
+        engine.CaptureBaseline(settings);
+
+        Assert.Single(Directory.GetFiles(baselineDir, "plan.txt", SearchOption.AllDirectories));
+        Assert.Empty(Directory.GetFiles(baselineDir, "video.bin", SearchOption.AllDirectories));
+    }
+
     public void Dispose()
     {
         try
