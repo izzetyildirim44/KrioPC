@@ -19,6 +19,7 @@ public sealed class LicensePayload
 {
     public string Hwid { get; set; } = string.Empty;
     public string Owner { get; set; } = string.Empty;
+    public int MaxDevices { get; set; } = 1;
     public DateTime? ExpiresUtc { get; set; }
     public DateTime IssuedUtc { get; set; } = DateTime.UtcNow;
 }
@@ -110,9 +111,16 @@ public sealed class LicenseService
             TryVerifyLicenseKey(settings.LicenseKey, hwid, now, out LicensePayload? payload, out _))
         {
             string owner = string.IsNullOrWhiteSpace(payload!.Owner) ? "Licensed" : payload.Owner;
+            string tierSuffix = payload.MaxDevices switch
+            {
+                0 => " [∞]",
+                1 => " [1 PC]",
+                _ => $" [{payload.MaxDevices} PC]"
+            };
+            string ownerWithTier = $"{owner}{tierSuffix}";
             string msg = payload.ExpiresUtc.HasValue
-                ? loc.Format("LicenseStatusLicensedUntil", owner, payload.ExpiresUtc.Value.ToLocalTime().ToString("yyyy-MM-dd"))
-                : loc.Format("LicenseStatusLicensedLifetime", owner);
+                ? loc.Format("LicenseStatusLicensedUntil", ownerWithTier, payload.ExpiresUtc.Value.ToLocalTime().ToString("yyyy-MM-dd"))
+                : loc.Format("LicenseStatusLicensedLifetime", ownerWithTier);
             return new LicenseStatus(LicenseState.Licensed, hwid, owner, 0, payload.ExpiresUtc, msg);
         }
 

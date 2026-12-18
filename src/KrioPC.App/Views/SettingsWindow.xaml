@@ -164,7 +164,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                         <TextBlock Text="{Binding [SettingsUpdateTitle], Source={x:Static loc:LocalizationService.Instance}}" FontWeight="SemiBold" FontSize="14" />
-                                        <TextBlock x:Name="UpdateStatusText" Text="v1.0.0" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="UpdateStatusText" Text="v1.0.1" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <Button x:Name="UpdateActionButton"
                                             Grid.Column="1"

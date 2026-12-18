@@ -1,9 +1,9 @@
 {
-    "version":  "1.0.0",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.0.0.exe",
-    "sha256":  "3f8a9d5cf4e1251cd0d9ec2b083db5738714774ec1e0bbe64e194f9fe91f1f89",
-    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.0.0.zip",
-    "patchSha256":  "b7f8bcf188ab8581f2d6782a399e85a01bda8b5ec3d5835c0a996465f1dacfc5",
-    "releaseNotes":  "KrioPC v1.0.0: 7 günlük ücretsiz deneme süresi ve HWID / Okul genel (*) destekli ECDSA P-256 çevrimdışı lisanslama sistemi eklendi. 20 Avrupa dilinde Lisans & Etkinleştirme penceresi hazır.",
-    "publishedAt":  "2026-12-18T12:30:00Z"
+    "version":  "1.0.1",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.0.1.exe",
+    "sha256":  "0f951ae3224c6b6789da957c3703dcbc1a7bf6c53083d16fa33b7a7579517085",
+    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.0.1.zip",
+    "patchSha256":  "e12058b4dbe348a65bf614280ff970bed9a08f4945a8b03f60f03d1176958076",
+    "releaseNotes":  "Lisans sistemine Tek (1 PC), 20 PC, 100 PC ve Sınırsız paket katmanları eklendi.",
+    "publishedAt":  "2026-12-18T12:46:00Z"
 }
