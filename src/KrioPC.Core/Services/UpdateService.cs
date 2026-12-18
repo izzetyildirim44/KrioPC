@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace KrioPC.Core.Services;
@@ -97,7 +98,24 @@ public sealed class UpdateService : IDisposable
             return (false, "Yama paketi bulunamadı.", null);
 
         string safeVersion = manifest.Version.Replace('/', '_').Replace('\\', '_');
-        string workDir = Path.Combine(Path.GetTempPath(), $"KrioPC_Patch_{safeVersion}_{Guid.NewGuid():N}");
+        // Türkçe/Unicode kullanıcı adlarından (ör. C:\Users\Öğretmen\...) etkilenmemek için
+        // yama klasörünü öncelikle ProgramData altında ASCII yolda oluştur
+        string updatesRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "KrioPC",
+            "Updates");
+        string workDir;
+        try
+        {
+            Directory.CreateDirectory(updatesRoot);
+            workDir = Path.Combine(updatesRoot, $"Patch_{safeVersion}_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(workDir);
+        }
+        catch
+        {
+            workDir = Path.Combine(Path.GetTempPath(), $"KrioPC_Patch_{safeVersion}_{Guid.NewGuid():N}");
+        }
+
         string zipPath = Path.Combine(workDir, $"KrioPC_Patch_v{safeVersion}.zip");
         string extractDir = Path.Combine(workDir, "files");
         Directory.CreateDirectory(extractDir);
@@ -213,7 +231,8 @@ public sealed class UpdateService : IDisposable
             Start-Process -FilePath $exePath
             """;
 
-        await File.WriteAllTextAsync(scriptPath, psScript, cancellationToken);
+        // Windows PowerShell 5.1'in Türkçe/Unicode karakterleri doğru okuması için UTF-8 BOM ile yaz
+        await File.WriteAllTextAsync(scriptPath, psScript, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), cancellationToken);
         return (true, "Yama indirildi ve doğrulandı. Yalnızca değişen dosyalar güncelleniyor...", scriptPath);
     }
 
@@ -268,7 +287,7 @@ public sealed class UpdateService : IDisposable
                     }
                 }
                 """;
-            File.WriteAllText(wrapperPath, wrapperScript);
+            File.WriteAllText(wrapperPath, wrapperScript, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             Process.Start(new ProcessStartInfo
             {
                 FileName = "powershell.exe",

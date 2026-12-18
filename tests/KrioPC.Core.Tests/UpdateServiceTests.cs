@@ -44,6 +44,13 @@ public sealed class UpdateServiceTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(scriptPath));
         Assert.True(File.Exists(scriptPath));
 
+        // PowerShell 5.1 Türkçe karakter uyumu için UTF-8 BOM (EF BB BF) zorunlu
+        byte[] rawScriptBytes = await File.ReadAllBytesAsync(scriptPath!);
+        Assert.True(rawScriptBytes.Length >= 3);
+        Assert.Equal(0xEF, rawScriptBytes[0]);
+        Assert.Equal(0xBB, rawScriptBytes[1]);
+        Assert.Equal(0xBF, rawScriptBytes[2]);
+
         string script = await File.ReadAllTextAsync(scriptPath!);
         Assert.Contains("uwfmgr.exe", script);
         Assert.Contains("file commit", script);

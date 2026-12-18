@@ -1,9 +1,9 @@
 {
-    "version":  "0.9.4",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.4.exe",
-    "sha256":  "cdd0b8b58826f6e95d7850daec420b9a51ba6f7a8681e524eaf900fa4e71f068",
-    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.4.zip",
-    "patchSha256":  "645506d0eaa6e1504af5ffc5a5d2b8104c59b01c8f508a3c2c356b19140d8fe4",
-    "releaseNotes":  "Koruma kalkanı (UWF / Akıllı Kalkan) aktif olsa bile KrioPC güncellemeleri diske kalıcı olarak uygulanır (uwfmgr file commit ve yerleşik KrioPC istisnası). Varsayılan dil İngilizce (en) yapıldı. Ayarlar penceresi ve 5 bölümlü Görselli Kullanım Kılavuzu 20 Avrupa dilinde canlı olarak çevrilir.",
-    "publishedAt":  "2026-12-18T09:40:00Z"
+    "version":  "0.9.5",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.5.exe",
+    "sha256":  "29f71c46270080e5b947a72321c6f4ed8f91f4363912a50171afb5bc5d67b28b",
+    "patchUrl":  "",
+    "patchSha256":  "",
+    "releaseNotes":  "Türkçe/Unicode kullanıcı adlarında (ör. Öğretmen) güncelleme betiğinin yolu bozması (UTF-8 BOM) hatası giderildi. Yama çalışma klasörü ProgramData\\KrioPC\\Updates altına taşındı ve sessiz güncelleme sonrası otomatik yeniden başlatma eklendi.",
+    "publishedAt":  "2026-12-18T10:00:00Z"
 }

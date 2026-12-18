@@ -1,8 +1,8 @@
-; KrioPC v0.9.4 Çoklu Dil (Avrupa Dilleri) Kurulum ve Kaldırma Sihirbazı (Inno Setup 6)
+; KrioPC v0.9.5 Çoklu Dil (Avrupa Dilleri) Kurulum ve Kaldırma Sihirbazı (Inno Setup 6)
 ; KrioPC Windows Program Ekle/Kaldır listesinde görünmez; yalnızca bu kurulum dosyası ve yönetici parolası ile kaldırılabilir.
 
 #define MyAppName "KrioPC"
-#define MyAppVersion "0.9.4"
+#define MyAppVersion "0.9.5"
 #define MyAppPublisher "İzzet Yıldırım"
 #define MyAppURL "https://github.com/izzetyildirim44/KrioPC"
 #define MyAppExeName "KrioPC.App.exe"
@@ -162,6 +162,7 @@ Filename: "{app}\KrioPC.Service.exe"; Parameters: "--install-tray"; Flags: runhi
 Filename: "{app}\KrioPC.Service.exe"; Parameters: "--install-agent"; Flags: runhidden waituntilterminated; Tasks: installagent
 Filename: "{app}\KrioPC.Service.exe"; Parameters: "--install"; Flags: runhidden waituntilterminated; Tasks: installsmartshield
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent shellexec
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait skipifnotsilent shellexec
 
 [Code]
 var
