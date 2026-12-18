@@ -1,9 +1,9 @@
 {
-  "version": "1.2.3",
-  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.3.exe",
-  "sha256": "6887eb8fe9fa3123e1f061ddbb66a83610a11fe3e1d615baa7128c23f8e012c9",
-  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.3.zip",
-  "patchSha256": "8870e861aca28d3f1f2a0702684ca9448b2fe2cd51e64ebcfba0885c19f6ba15",
-  "releaseNotes": "Korunacak Sürücüler sekmesine Akıllı Kalkan Koruma Listesi düğmesi eklendi; koruma listesine alınan sürücüler, korunan sistem klasörleri, hariç tutulanlar ve aktiflik durumu tek tıkla görüntülenebilir.",
-  "publishedAt": "2026-12-18T18:42:00Z"
+  "version": "1.2.4",
+  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.4.exe",
+  "sha256": "ff9c9294718acafe4a7b161befb064466995e9651e92e15a196109b2e32e9d7b",
+  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.4.zip",
+  "patchSha256": "80bfa643c5ce5c2ea218c87139c610435a53239505920c4fd3414f47857932a2",
+  "releaseNotes": "Ana ekrandaki 6 sekme başlığı sabit, eşit genişlikli 2x3 modern pill ızgarasına dönüştürüldü; tıklamalarda satır kayması tamamen kaldırıldı.",
+  "publishedAt": "2026-12-18T18:55:00Z"
 }

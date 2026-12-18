@@ -8,7 +8,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyTitle>KrioPC Akıllı Kalkan Servisi</AssemblyTitle>
     <Product>KrioPC</Product>
-    <Version>1.2.3</Version>
+    <Version>1.2.4</Version>
   </PropertyGroup>
 
   <ItemGroup>
