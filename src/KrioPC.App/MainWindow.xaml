@@ -33,14 +33,34 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="KrioPC" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                     <Border Background="#1E3A5F" CornerRadius="6" Padding="8,2" Margin="10,4,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="v0.9.7" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="v1.0.0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                     </Border>
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="8,4,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="EngineModeBadgeText" Text="..." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                     </Border>
-                    <Border Background="#052E16" BorderBrush="#166534" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="8,4,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="MIT Open Source" FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80" />
-                    </Border>
+                    <Button x:Name="LicenseBadgeButton"
+                            Background="#052E16"
+                            BorderBrush="#166534"
+                            BorderThickness="1"
+                            Padding="8,2"
+                            Margin="8,4,0,0"
+                            VerticalAlignment="Center"
+                            Cursor="Hand"
+                            ToolTip="{Binding [LicenseBadgeTooltip], Source={x:Static loc:LocalizationService.Instance}}"
+                            Click="LicenseBadgeButton_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="6"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <TextBlock x:Name="LicenseBadgeText" Text="..." FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80" />
+                    </Button>
                 </StackPanel>
                 <TextBlock x:Name="WindowsInfoText"
                            FontSize="12"

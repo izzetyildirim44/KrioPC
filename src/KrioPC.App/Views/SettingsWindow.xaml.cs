@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using KrioPC.Core.Localization;
 using KrioPC.Core.Models;
+using KrioPC.Core.Security;
 using KrioPC.Core.Services;
 using MessageBox = System.Windows.MessageBox;
 
@@ -16,26 +17,32 @@ public partial class SettingsWindow : Window
     private const string TrayTaskName = "KrioPC_Tepsi_Baslangic";
 
     private readonly SettingsService _settingsService;
+    private readonly LicenseService _licenseService;
     private readonly UpdateManifest? _pendingUpdate;
     private readonly Action<string> _onLanguageChanged;
     private readonly Func<Task> _onCheckUpdatesRequested;
     private readonly Action _onChangePasswordRequested;
+    private readonly Action _onManageLicenseRequested;
     private bool _initializing = true;
     private bool _trayStartupActive;
 
     public SettingsWindow(
         SettingsService settingsService,
+        LicenseService licenseService,
         UpdateManifest? pendingUpdate,
         Action<string> onLanguageChanged,
         Func<Task> onCheckUpdatesRequested,
-        Action onChangePasswordRequested)
+        Action onChangePasswordRequested,
+        Action onManageLicenseRequested)
     {
         InitializeComponent();
         _settingsService = settingsService;
+        _licenseService = licenseService;
         _pendingUpdate = pendingUpdate;
         _onLanguageChanged = onLanguageChanged;
         _onCheckUpdatesRequested = onCheckUpdatesRequested;
         _onChangePasswordRequested = onChangePasswordRequested;
+        _onManageLicenseRequested = onManageLicenseRequested;
 
         LanguageComboBox.ItemsSource = LocalizationService.SupportedLanguages;
         LanguageComboBox.SelectedValue = LocalizationService.Instance.CurrentLanguage;
@@ -47,7 +54,14 @@ public partial class SettingsWindow : Window
             StartGreenPulse(UpdateActionButton);
         }
 
+        RefreshLicenseSummaryUi();
         RefreshTrayStartupUi();
+    }
+
+    private void RefreshLicenseSummaryUi()
+    {
+        LicenseStatus status = _licenseService.Evaluate();
+        LicenseSummaryText.Text = status.Message;
     }
 
     private void RefreshUpdateUi()
@@ -133,7 +147,14 @@ public partial class SettingsWindow : Window
 
         _onLanguageChanged(code);
         RefreshUpdateUi();
+        RefreshLicenseSummaryUi();
         RefreshTrayStartupUi();
+    }
+
+    private void ManageLicenseButton_Click(object sender, RoutedEventArgs e)
+    {
+        _onManageLicenseRequested();
+        RefreshLicenseSummaryUi();
     }
 
     private async void UpdateActionButton_Click(object sender, RoutedEventArgs e)

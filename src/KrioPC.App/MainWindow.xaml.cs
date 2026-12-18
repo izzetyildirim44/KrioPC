@@ -9,6 +9,7 @@ using KrioPC.App.Views;
 using KrioPC.Core.Localization;
 using KrioPC.Core.Models;
 using KrioPC.Core.Network;
+using KrioPC.Core.Security;
 using KrioPC.Core.Services;
 using Microsoft.Win32;
 using Application = System.Windows.Application;
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
     private readonly UsbStorageService _usbStorageService;
     private readonly MaintenanceService _maintenanceService;
     private readonly UpdateService _updateService;
+    private readonly LicenseService _licenseService;
     private readonly TrayIconService _trayIconService;
     private readonly GlobalHotkeyService _hotkeyService;
     private readonly LanConsoleClient _lanConsoleClient;
@@ -46,12 +48,14 @@ public partial class MainWindow : Window
         _usbStorageService = new UsbStorageService();
         _maintenanceService = new MaintenanceService(settingsService);
         _updateService = new UpdateService();
+        _licenseService = new LicenseService(settingsService);
         _trayIconService = new TrayIconService();
         _hotkeyService = new GlobalHotkeyService();
         _lanConsoleClient = new LanConsoleClient();
         LanAgentsListBox.ItemsSource = _lanAgents;
 
         RefreshDynamicLocalizedTexts();
+        RefreshLicenseUi();
         InitializeLanSettings();
         InitializeMaintenanceAndUsbUi();
 
@@ -317,18 +321,76 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    private void LicenseBadgeButton_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(
-            _settingsService,
-            _pendingUpdate,
-            ApplyLanguageChange,
-            CheckAndApplyUpdatesAsync,
-            OpenChangePasswordDialog)
+        OpenLicenseDialog();
+    }
+
+    private void OpenLicenseDialog()
+    {
+        var dialog = new LicenseWindow(_licenseService)
         {
             Owner = this
         };
         dialog.ShowDialog();
+        RefreshLicenseUi();
+    }
+
+    private void RefreshLicenseUi()
+    {
+        var loc = LocalizationService.Instance;
+        LicenseStatus status = _licenseService.Evaluate();
+        switch (status.State)
+        {
+            case LicenseState.Licensed:
+                LicenseBadgeText.Text = loc["LicenseBadgeLicensed"];
+                LicenseBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(74, 222, 128));
+                LicenseBadgeButton.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(5, 46, 22));
+                LicenseBadgeButton.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 101, 52));
+                break;
+            case LicenseState.TrialActive:
+                LicenseBadgeText.Text = loc.Format("LicenseBadgeTrial", status.TrialDaysRemaining);
+                LicenseBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 191, 36));
+                LicenseBadgeButton.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(69, 26, 3));
+                LicenseBadgeButton.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(180, 83, 9));
+                break;
+            default:
+                LicenseBadgeText.Text = loc["LicenseBadgeExpired"];
+                LicenseBadgeText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 113, 113));
+                LicenseBadgeButton.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(69, 10, 10));
+                LicenseBadgeButton.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(185, 28, 28));
+                break;
+        }
+    }
+
+    private bool EnsureLicensedOrPrompt()
+    {
+        LicenseStatus status = _licenseService.Evaluate();
+        RefreshLicenseUi();
+        if (status.IsAllowed)
+            return true;
+
+        var loc = LocalizationService.Instance;
+        MessageBox.Show(loc["LicenseRequiredPrompt"], loc["LicenseWindowTitle"], MessageBoxButton.OK, MessageBoxImage.Warning);
+        OpenLicenseDialog();
+        return _licenseService.Evaluate().IsAllowed;
+    }
+
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SettingsWindow(
+            _settingsService,
+            _licenseService,
+            _pendingUpdate,
+            ApplyLanguageChange,
+            CheckAndApplyUpdatesAsync,
+            OpenChangePasswordDialog,
+            OpenLicenseDialog)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+        RefreshLicenseUi();
     }
 
     private async Task CheckAndApplyUpdatesAsync()
@@ -458,6 +520,9 @@ public partial class MainWindow : Window
 
         var loc = LocalizationService.Instance;
         bool willEnable = !_currentOverview.IsFilterEnabledNextBoot;
+        if (willEnable && !EnsureLicensedOrPrompt())
+            return;
+
         string prompt = willEnable ? loc["PromptEnableFilter"] : loc["PromptDisableFilter"];
 
         if (MessageBox.Show(prompt, loc["MsgTitleConfirm"], MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -471,6 +536,9 @@ public partial class MainWindow : Window
     private async void ProtectDriveButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string driveLetter })
+            return;
+
+        if (!EnsureLicensedOrPrompt())
             return;
 
         await ExecuteProtectedOperationAsync(
@@ -619,6 +687,7 @@ public partial class MainWindow : Window
         if (_currentOverview is not null)
             BindOverview(_currentOverview);
 
+        RefreshLicenseUi();
         RefreshUsbUi();
 
         if (_lanAgentServer is { IsRunning: true })
@@ -980,6 +1049,9 @@ public partial class MainWindow : Window
 
     private async Task ExecuteBulkLanCommandAsync(string action, string confirmationPrompt)
     {
+        if (action != "disable" && !EnsureLicensedOrPrompt())
+            return;
+
         var loc = LocalizationService.Instance;
         List<AgentStatusDto> targets = LanAgentsListBox.SelectedItems.Count > 0
             ? LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList()

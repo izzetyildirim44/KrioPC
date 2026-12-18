@@ -150,6 +150,9 @@ public sealed class KrioSettings
     public MaintenanceSchedule Maintenance { get; set; } = new();
     public string LanguageCode { get; set; } = "en";
     public string UpdateManifestUrl { get; set; } = "https://evrakhane.com.tr/kriopc/version.json";
+    public string? LicenseKey { get; set; }
+    public DateTime? TrialStartedUtc { get; set; }
+    public DateTime? LastSeenUtc { get; set; }
     public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
 
     public bool HasPassword =>
