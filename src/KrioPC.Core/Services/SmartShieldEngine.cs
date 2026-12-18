@@ -505,11 +505,12 @@ public sealed class SmartShieldEngine : IProtectionEngine
 
         foreach (DriveInfo drive in DriveInfo.GetDrives())
         {
-            if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+            if ((drive.DriveType != DriveType.Fixed && drive.DriveType != DriveType.CDRom) || !drive.IsReady)
                 continue;
 
             string letter = drive.Name.TrimEnd('\\');
-            bool isProtected = settings.SmartShieldProtectedDrives.Any(d => d.Equals(letter, StringComparison.OrdinalIgnoreCase));
+            bool canProtect = DriveProtectionInfo.IsProtectableDrive(drive.DriveType, drive.DriveFormat, drive.VolumeLabel);
+            bool isProtected = canProtect && settings.SmartShieldProtectedDrives.Any(d => d.Equals(letter, StringComparison.OrdinalIgnoreCase));
 
             list.Add(new DriveProtectionInfo
             {
@@ -519,6 +520,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
                 TotalSizeGb = drive.TotalSize / 1_073_741_824.0,
                 FreeSpaceGb = drive.AvailableFreeSpace / 1_073_741_824.0,
                 IsSystemDrive = letter.Equals(systemDrive, StringComparison.OrdinalIgnoreCase),
+                CanProtect = canProtect,
                 IsProtectedCurrent = settings.SmartShieldEnabled && isProtected,
                 IsProtectedNextBoot = settings.SmartShieldEnabled && isProtected
             });

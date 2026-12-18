@@ -13,8 +13,40 @@ public sealed class DriveProtectionInfo
     public double TotalSizeGb { get; set; }
     public double FreeSpaceGb { get; set; }
     public bool IsSystemDrive { get; set; }
+    public bool CanProtect { get; set; } = true;
     public bool IsProtectedCurrent { get; set; }
     public bool IsProtectedNextBoot { get; set; }
+
+    private static readonly string[] LocalFileSystems = ["NTFS", "FAT32", "FAT", "EXFAT", "REFS"];
+    private static readonly string[] CloudOrOpticalKeywords =
+    [
+        "google drive", "onedrive", "dropbox", "icloud", "yandex", "pcloud",
+        "mega", "box drive", "nextcloud", "owncloud", "airlivedrive", "raidrive",
+        "cloud drive", "drivefs", "cd-rom", "dvd", "bd-rom"
+    ];
+
+    public static bool IsProtectableDrive(DriveType driveType, string? fileSystem, string? volumeLabel)
+    {
+        if (driveType is DriveType.CDRom or DriveType.Network or DriveType.Ram or DriveType.Unknown or DriveType.NoRootDirectory)
+            return false;
+
+        string fs = (fileSystem ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(fs))
+            return false;
+
+        if (fs.Equals("CDFS", StringComparison.OrdinalIgnoreCase) || fs.Equals("UDF", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (!LocalFileSystems.Any(x => x.Equals(fs, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        string label = (volumeLabel ?? string.Empty).Trim();
+        if (!string.IsNullOrWhiteSpace(label) &&
+            CloudOrOpticalKeywords.Any(k => label.Contains(k, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        return true;
+    }
 
     public string DisplayName => string.IsNullOrWhiteSpace(VolumeLabel)
         ? LocalizationService.Instance.Format("DriveLocalDisk", DriveLetter)
@@ -27,6 +59,8 @@ public sealed class DriveProtectionInfo
         get
         {
             var loc = LocalizationService.Instance;
+            if (!CanProtect)
+                return loc["DriveStatusUnsupported"];
             if (IsProtectedCurrent && IsProtectedNextBoot)
                 return loc["DriveStatusProtected"];
             if (!IsProtectedCurrent && IsProtectedNextBoot)

@@ -397,5 +397,6 @@
   "LiveStatusPaused": "Auto-refresh paused.",
   "LiveStatusResumed": "Auto-refresh active (5s).",
   "LockWinSubtitle": "Your screen will return to normal automatically when the teacher unlocks it.",
-  "BusySavingAutoShutdown": "Saving auto-shutdown schedule..."
+  "BusySavingAutoShutdown": "Saving auto-shutdown schedule...",
+  "DriveStatusUnsupported": "Облачный / CD-DVD диск (защита недоступна)"
 }

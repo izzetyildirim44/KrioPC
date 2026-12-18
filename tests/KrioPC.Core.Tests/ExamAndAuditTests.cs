@@ -1,3 +1,4 @@
+using KrioPC.Core.Models;
 using KrioPC.Core.Services;
 
 namespace KrioPC.Core.Tests;
@@ -65,6 +66,19 @@ public sealed class ExamAndAuditTests : IDisposable
 
         audit.Clear();
         Assert.Empty(audit.ReadRecent(10));
+    }
+
+    [Fact]
+    public void DriveProtectionInfo_BulutVeCdDvdSuruculeriKorumaDisiOlmali()
+    {
+        Assert.True(DriveProtectionInfo.IsProtectableDrive(DriveType.Fixed, "NTFS", "Ana"));
+        Assert.True(DriveProtectionInfo.IsProtectableDrive(DriveType.Fixed, "NTFS", "SSD256"));
+
+        Assert.False(DriveProtectionInfo.IsProtectableDrive(DriveType.Fixed, "FAT32", "Google Drive"));
+        Assert.False(DriveProtectionInfo.IsProtectableDrive(DriveType.Fixed, "AirLiveDrive-7", "OneDrive İzzet Yıldırım"));
+        Assert.False(DriveProtectionInfo.IsProtectableDrive(DriveType.CDRom, "CDFS", "Windows_ISO"));
+        Assert.False(DriveProtectionInfo.IsProtectableDrive(DriveType.Fixed, "UDF", "DVD_Drive"));
+        Assert.False(DriveProtectionInfo.IsProtectableDrive(DriveType.Network, "NTFS", "Shared"));
     }
 
     public void Dispose()

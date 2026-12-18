@@ -397,5 +397,6 @@
   "LiveStatusPaused": "Otomatik yenileme duraklatıldı.",
   "LiveStatusResumed": "Otomatik yenileme aktif (5 sn).",
   "LockWinSubtitle": "Öğretmen kilidi açtığında ekranınız otomatik olarak normale dönecektir.",
-  "BusySavingAutoShutdown": "Otomatik kapatma saati kaydediliyor..."
+  "BusySavingAutoShutdown": "Otomatik kapatma saati kaydediliyor...",
+  "DriveStatusUnsupported": "Bulut / CD-DVD sürücüsü (koruma desteklenmez)"
 }

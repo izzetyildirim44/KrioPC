@@ -219,10 +219,11 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
 
         foreach (DriveInfo drive in DriveInfo.GetDrives())
         {
-            if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+            if ((drive.DriveType != DriveType.Fixed && drive.DriveType != DriveType.CDRom) || !drive.IsReady)
                 continue;
 
             string letter = drive.Name.TrimEnd('\\');
+            bool canProtect = DriveProtectionInfo.IsProtectableDrive(drive.DriveType, drive.DriveFormat, drive.VolumeLabel);
             list.Add(new DriveProtectionInfo
             {
                 DriveLetter = letter,
@@ -230,7 +231,8 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
                 FileSystem = drive.DriveFormat,
                 TotalSizeGb = drive.TotalSize / 1_073_741_824.0,
                 FreeSpaceGb = drive.AvailableFreeSpace / 1_073_741_824.0,
-                IsSystemDrive = letter.Equals(systemDrive, StringComparison.OrdinalIgnoreCase)
+                IsSystemDrive = letter.Equals(systemDrive, StringComparison.OrdinalIgnoreCase),
+                CanProtect = canProtect
             });
         }
 

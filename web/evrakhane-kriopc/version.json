@@ -1,9 +1,9 @@
 {
-  "version": "1.2.1",
-  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.1.exe",
-  "sha256": "0267d269d3b5d3c81983755737d16f5e7efd75ec61b1718b8f8d8fd1be713848",
-  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.1.zip",
-  "patchSha256": "7aae416dfc53d559266fa8ea36f90235fa739d2137f0bba577ab64e14b7dbeff",
-  "releaseNotes": "Sınıf Yönetimi (LAN) sadeleştirildi; Canlı İzle, Ekran Kilidi, Dosya Gönderme ve Sınav Modu yeni 'Sınıf Kontrolü ve Sınav' sekmesine taşındı. Tüm yeni düğmeler, pencereler ve uyarı kutusu düğmeleri (OK/Tamam, Yes/Evet, No/Hayır) 20 dilde seçili dile tam uyumlu hâle getirildi.",
-  "publishedAt": "2026-12-18T18:26:00Z"
+  "version": "1.2.2",
+  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.2.exe",
+  "sha256": "995bdbaa272d5db178408f0c0a953f93df9d722395b6d781710f142afe5df40b",
+  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.2.zip",
+  "patchSha256": "e7c8927f683a366b6391d5f25ee212a869c83224adc8f7da68aff20afb0df11f",
+  "releaseNotes": "Bulut sürücüleri (Google Drive, OneDrive, AirLiveDrive, Dropbox vb.) ve CD/DVD sürücülerinde Korumaya Al / Korumayı Kaldır düğmeleri gizlendi ve koruma dışı durum etiketi eklendi.",
+  "publishedAt": "2026-12-18T18:36:00Z"
 }
