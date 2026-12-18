@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyTitle>KrioPC Çekirdek Kütüphanesi</AssemblyTitle>
     <Product>KrioPC</Product>
-    <Version>1.0.3</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

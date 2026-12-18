@@ -17,6 +17,16 @@ public partial class App : Application
         UpdateService.CleanupOldUpdateArtifacts();
         base.OnStartup(e);
 
+        bool lockScreenMode = e.Args.Any(a => a.Equals("--lock-screen", StringComparison.OrdinalIgnoreCase));
+        if (lockScreenMode)
+        {
+            var lockWindow = new LockScreenWindow();
+            MainWindow = lockWindow;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            lockWindow.Show();
+            return;
+        }
+
         bool startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
 
         var settingsService = new SettingsService();

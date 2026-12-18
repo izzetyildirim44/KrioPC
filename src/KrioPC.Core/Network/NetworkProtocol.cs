@@ -18,12 +18,14 @@ public sealed class AgentStatusDto
     public string MachineName { get; set; } = Environment.MachineName;
     public string IpAddress { get; set; } = string.Empty;
     public int Port { get; set; } = NetworkDefaults.AgentHttpPort;
+    public string MacAddress { get; set; } = string.Empty;
     public string WindowsCaption { get; set; } = string.Empty;
     public string EngineMode { get; set; } = string.Empty;
     public bool IsProtectedCurrent { get; set; }
     public bool IsProtectedNextBoot { get; set; }
     public bool IsRestartRequired { get; set; }
     public bool IsUsbLocked { get; set; }
+    public bool IsScreenLocked { get; set; }
     public string OverallStatusText { get; set; } = "Bilinmiyor";
     public List<string> ProtectedDrives { get; set; } = [];
     public DateTime LastSeenUtc { get; set; } = DateTime.UtcNow;
@@ -35,10 +37,14 @@ public sealed class AgentStatusDto
 public sealed class RemoteCommandRequest
 {
     /// <summary>
-    /// Desteklenen komutlar: status, enable, disable, restart, protect-drive, unprotect-drive, usb-lock, usb-unlock
+    /// Desteklenen komutlar: status, enable, disable, restart, shutdown, protect-drive, unprotect-drive,
+    /// usb-lock, usb-unlock, lock-screen, unlock-screen, push-file, one-time-thaw
     /// </summary>
     public string Action { get; set; } = "status";
     public string? TargetDrive { get; set; }
+    public string? Message { get; set; }
+    public string? FileName { get; set; }
+    public string? FileContentBase64 { get; set; }
 }
 
 public sealed class RemoteCommandResponse
@@ -54,7 +60,8 @@ public sealed class DiscoveryBeacon
     public string Magic { get; set; } = "KRIOPC_AGENT_V1";
     public string MachineName { get; set; } = Environment.MachineName;
     public int HttpPort { get; set; } = NetworkDefaults.AgentHttpPort;
-    public string Version { get; set; } = "0.3.0";
+    public string MacAddress { get; set; } = string.Empty;
+    public string Version { get; set; } = "1.1.0";
 }
 
 /// <summary>

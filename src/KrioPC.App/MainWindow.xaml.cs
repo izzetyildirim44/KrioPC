@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -1004,6 +1005,163 @@ public partial class MainWindow : Window
         await ExecuteBulkLanCommandAsync("restart", LocalizationService.Instance["PromptBulkRestart"]);
     }
 
+    private async void LanBulkShutdownButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("shutdown", "Seçili bilgisayarlar şimdi kapatılsın mı?");
+    }
+
+    private async void LanBulkOneTimeThawButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("one-time-thaw", "Seçili bilgisayarlar tek seferlik bakım için çözülsün mü? (Sonraki açılışta otomatik tekrar donar.)");
+    }
+
+    private async void LanWakeAllButton_Click(object sender, RoutedEventArgs e)
+    {
+        KrioSettings settings = _settingsService.Load();
+        List<AgentStatusDto> targets = LanAgentsListBox.SelectedItems.Count > 0
+            ? LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList()
+            : _lanAgents.ToList();
+
+        var macs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (AgentStatusDto t in targets)
+        {
+            if (!string.IsNullOrWhiteSpace(t.MacAddress))
+                macs.Add(t.MacAddress);
+            else if (settings.SavedLabMacs.TryGetValue(t.IpAddress, out string? savedMac) && !string.IsNullOrWhiteSpace(savedMac))
+                macs.Add(savedMac);
+        }
+
+        if (macs.Count == 0 && targets.Count == 0)
+        {
+            foreach (string savedMac in settings.SavedLabMacs.Values.Where(m => !string.IsNullOrWhiteSpace(m)))
+                macs.Add(savedMac);
+        }
+
+        if (macs.Count == 0)
+        {
+            MessageBox.Show(
+                "Kayıtlı MAC adresi bulunamadı. Bilgisayarlar açıkken bir kez 'Ağdaki Bilgisayarları Tara' veya 'Durumları Yenile' yaptığınızda MAC adresleri otomatik kaydedilir.",
+                "KrioPC — Wake-on-LAN",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        int sent = 0;
+        foreach (string mac in macs)
+        {
+            try
+            {
+                await WakeOnLanService.SendWakeAsync(mac);
+                sent++;
+            }
+            catch
+            {
+                // Geçersiz MAC atlanır
+            }
+        }
+
+        FooterStatusText.Text = $"{sent} bilgisayara Wake-on-LAN açma paketi gönderildi.";
+        MessageBox.Show(
+            $"{sent} bilgisayara ağdan açma (Wake-on-LAN) sinyali gönderildi.",
+            "KrioPC — Wake-on-LAN",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    private async void LanBulkLockScreenButton_Click(object sender, RoutedEventArgs e)
+    {
+        string? message = ShowSimpleTextPrompt(
+            "Ekran Kilidi Duyurusu",
+            "Öğrenci ekranlarında gösterilecek mesajı yazın:",
+            "Dikkat! Lütfen öğretmeni dinleyin.");
+
+        if (message is null)
+            return;
+
+        await ExecuteBulkLanCommandAsync(
+            "lock-screen",
+            "Seçili bilgisayarların ekranları kilitlensin mi?",
+            new RemoteCommandRequest { Action = "lock-screen", Message = message });
+    }
+
+    private async void LanBulkUnlockScreenButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("unlock-screen", "Seçili bilgisayarların ekran kilidi kaldırılsın mı?");
+    }
+
+    private async void LanBulkPushFileButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Öğrenci Masaüstlerine Gönderilecek Dosyayı Seçin (En fazla 15 MB)",
+            CheckFileExists = true
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        var fileInfo = new FileInfo(dialog.FileName);
+        if (fileInfo.Length > ClassroomActionService.MaxPushedFileBytes)
+        {
+            MessageBox.Show(
+                "Dosya boyutu 15 MB sınırını aşıyor.",
+                "KrioPC",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        byte[] bytes = await File.ReadAllBytesAsync(dialog.FileName);
+        string base64 = Convert.ToBase64String(bytes);
+
+        await ExecuteBulkLanCommandAsync(
+            "push-file",
+            $"'{fileInfo.Name}' dosyası seçili bilgisayarların Masaüstüne gönderilsin mi?",
+            new RemoteCommandRequest
+            {
+                Action = "push-file",
+                FileName = fileInfo.Name,
+                FileContentBase64 = base64
+            });
+    }
+
+    private string? ShowSimpleTextPrompt(string title, string label, string defaultValue)
+    {
+        var promptWin = new Window
+        {
+            Title = $"KrioPC — {title}",
+            Width = 440,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            Owner = this,
+            Background = (System.Windows.Media.Brush)FindResource("BgDarkBrush"),
+            Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush")
+        };
+
+        var panel = new StackPanel { Margin = new Thickness(18) };
+        panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap });
+        var tb = new System.Windows.Controls.TextBox
+        {
+            Text = defaultValue,
+            Padding = new Thickness(8, 6, 8, 6),
+            Margin = new Thickness(0, 0, 0, 14)
+        };
+        panel.Children.Add(tb);
+
+        var btnRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        var cancelBtn = new System.Windows.Controls.Button { Content = "İptal", Style = (Style)FindResource("SecondaryButton"), Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
+        var okBtn = new System.Windows.Controls.Button { Content = "Gönder", Style = (Style)FindResource("PrimaryButton"), IsDefault = true };
+        okBtn.Click += (_, _) => { promptWin.DialogResult = true; promptWin.Close(); };
+        btnRow.Children.Add(cancelBtn);
+        btnRow.Children.Add(okBtn);
+        panel.Children.Add(btnRow);
+
+        promptWin.Content = panel;
+        return promptWin.ShowDialog() == true ? tb.Text.Trim() : null;
+    }
+
     private void LanRemoveSelectedButton_Click(object sender, RoutedEventArgs e)
     {
         List<AgentStatusDto> selected = LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList();
@@ -1063,9 +1221,9 @@ public partial class MainWindow : Window
         SetBusy(false, loc.Format("StatusLanQueried", okCount, results.Count));
     }
 
-    private async Task ExecuteBulkLanCommandAsync(string action, string confirmationPrompt)
+    private async Task ExecuteBulkLanCommandAsync(string action, string confirmationPrompt, RemoteCommandRequest? customRequest = null)
     {
-        if (action != "disable" && !EnsureLicensedOrPrompt())
+        if (action is not ("disable" or "unlock-screen" or "usb-unlock") && !EnsureLicensedOrPrompt())
             return;
 
         var loc = LocalizationService.Instance;
@@ -1093,7 +1251,7 @@ public partial class MainWindow : Window
         Dictionary<string, RemoteCommandResponse> results = await _lanConsoleClient.SendBulkCommandAsync(
             targets,
             secret,
-            new RemoteCommandRequest { Action = action });
+            customRequest ?? new RemoteCommandRequest { Action = action });
 
         int successCount = 0;
         foreach ((string endpoint, RemoteCommandResponse resp) in results)
@@ -1143,8 +1301,29 @@ public partial class MainWindow : Window
         }
         else
         {
+            if (string.IsNullOrWhiteSpace(incoming.MacAddress) && !string.IsNullOrWhiteSpace(existing.MacAddress))
+                incoming.MacAddress = existing.MacAddress;
+
             int idx = _lanAgents.IndexOf(existing);
             _lanAgents[idx] = incoming;
+        }
+
+        if (!string.IsNullOrWhiteSpace(incoming.MacAddress) && !string.IsNullOrWhiteSpace(incoming.IpAddress))
+        {
+            try
+            {
+                KrioSettings settings = _settingsService.Load();
+                if (!settings.SavedLabMacs.TryGetValue(incoming.IpAddress, out string? current) ||
+                    !string.Equals(current, incoming.MacAddress, StringComparison.OrdinalIgnoreCase))
+                {
+                    settings.SavedLabMacs[incoming.IpAddress] = incoming.MacAddress;
+                    _settingsService.Save(settings);
+                }
+            }
+            catch
+            {
+                // MAC önbelleğe yazılamazsa akışı bozma
+            }
         }
     }
 

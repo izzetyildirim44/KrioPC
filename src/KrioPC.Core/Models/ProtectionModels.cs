@@ -146,6 +146,7 @@ public sealed class KrioSettings
     public string LanSharedSecret { get; set; } = string.Empty;
     public int LanAgentPort { get; set; } = 47470;
     public List<string> SavedLabHosts { get; set; } = [];
+    public Dictionary<string, string> SavedLabMacs { get; set; } = [];
     public bool PendingOneTimeRefreeze { get; set; }
     public MaintenanceSchedule Maintenance { get; set; } = new();
     public string LanguageCode { get; set; } = "en";

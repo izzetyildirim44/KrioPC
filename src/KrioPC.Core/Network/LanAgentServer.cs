@@ -21,6 +21,8 @@ public sealed class LanAgentServer : IAsyncDisposable
 
     private readonly IProtectionEngine _engine;
     private readonly IUsbStorageService _usbService;
+    private readonly IClassroomActionService _classroomService;
+    private readonly MaintenanceService _maintenanceService;
     private readonly Func<string> _sharedSecretProvider;
     private readonly int _httpPort;
     private readonly int _udpPort;
@@ -43,10 +45,14 @@ public sealed class LanAgentServer : IAsyncDisposable
         int httpPort = NetworkDefaults.AgentHttpPort,
         int udpPort = NetworkDefaults.DiscoveryUdpPort,
         bool bindLocalhostOnly = false,
-        IUsbStorageService? usbService = null)
+        IUsbStorageService? usbService = null,
+        IClassroomActionService? classroomService = null,
+        MaintenanceService? maintenanceService = null)
     {
         _engine = engine;
         _usbService = usbService ?? new UsbStorageService();
+        _classroomService = classroomService ?? new ClassroomActionService();
+        _maintenanceService = maintenanceService ?? new MaintenanceService(new SettingsService());
         _sharedSecretProvider = sharedSecretProvider;
         _httpPort = httpPort;
         _udpPort = udpPort;
@@ -227,28 +233,37 @@ public sealed class LanAgentServer : IAsyncDisposable
             "enable" => await _engine.EnableFilterAsync(ct),
             "disable" => await _engine.DisableFilterAsync(ct),
             "restart" => await _engine.RestartComputerAsync(ct),
+            "shutdown" => _classroomService.ShutdownComputer(),
             "protect-drive" => await _engine.ProtectDriveAsync(cmd.TargetDrive ?? "C:", ct),
             "unprotect-drive" => await _engine.UnprotectDriveAsync(cmd.TargetDrive ?? "C:", ct),
             "usb-lock" => _usbService.SetUsbStorageLocked(true),
             "usb-unlock" => _usbService.SetUsbStorageLocked(false),
+            "lock-screen" => _classroomService.LockScreen(cmd.Message ?? "Dikkat! Lütfen öğretmeni dinleyin."),
+            "unlock-screen" => _classroomService.UnlockScreen(),
+            "push-file" => _classroomService.SavePushedFile(cmd.FileName ?? string.Empty, cmd.FileContentBase64 ?? string.Empty),
+            "one-time-thaw" => await _maintenanceService.ScheduleOneTimeThawAsync(_engine, ct),
             _ => new OperationResult(false, $"Bilinmeyen komut: {action}")
         };
 
         ProtectionOverview overview = await _engine.GetOverviewAsync(ct);
         bool usbLocked = _usbService.IsUsbStorageLocked();
+        bool screenLocked = _classroomService.IsScreenLocked();
         string usbSuffix = usbLocked ? " | USB: Kilitli" : string.Empty;
+        string lockSuffix = screenLocked ? " | Ekran: Kilitli" : string.Empty;
 
         var statusDto = new AgentStatusDto
         {
             MachineName = Environment.MachineName,
             Port = _httpPort,
+            MacAddress = WakeOnLanService.GetPrimaryMacAddress(),
             WindowsCaption = overview.WindowsCaption,
             EngineMode = overview.EngineMode,
             IsProtectedCurrent = overview.IsFilterEnabledCurrent,
             IsProtectedNextBoot = overview.IsFilterEnabledNextBoot,
             IsRestartRequired = overview.IsRestartRequired,
             IsUsbLocked = usbLocked,
-            OverallStatusText = $"{overview.OverallStatusText}{usbSuffix}",
+            IsScreenLocked = screenLocked,
+            OverallStatusText = $"{overview.OverallStatusText}{usbSuffix}{lockSuffix}",
             ProtectedDrives = overview.Drives
                 .Where(d => d.IsProtectedCurrent || d.IsProtectedNextBoot)
                 .Select(d => d.DriveLetter)
@@ -286,7 +301,8 @@ public sealed class LanAgentServer : IAsyncDisposable
             var beacon = new DiscoveryBeacon
             {
                 MachineName = Environment.MachineName,
-                HttpPort = _httpPort
+                HttpPort = _httpPort,
+                MacAddress = WakeOnLanService.GetPrimaryMacAddress()
             };
 
             byte[] replyBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(beacon, JsonOptions));
