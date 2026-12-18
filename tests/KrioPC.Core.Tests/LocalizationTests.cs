@@ -47,9 +47,29 @@ public sealed class LocalizationTests
     [InlineData("de-DE", "de")]
     [InlineData("no", "nb")]
     [InlineData("uk-UA", "uk")]
+    [InlineData("auto", "en")]
+    [InlineData("", "en")]
     public void ResolveLanguageCode_BolgeselKodlariNormallestirmeli(string input, string expected)
     {
         string resolved = LocalizationService.Instance.ResolveLanguageCode(input);
         Assert.Equal(expected, resolved);
+    }
+
+    [Fact]
+    public void VarsayilanDil_IngilizceOlmaliVeKullanimKilavuzuSeciliDildeGelmelidir()
+    {
+        Assert.Equal("en", new KrioPC.Core.Models.KrioSettings().LanguageCode);
+
+        var loc = LocalizationService.Instance;
+        loc.SetLanguage("en");
+        Assert.Equal("Visual User Guide", loc["SettingsTabGuide"]);
+        Assert.Equal("Update Available", loc["HeaderUpdateAvailable"]);
+
+        loc.SetLanguage("tr");
+        Assert.Equal("Görselli Kullanım Kılavuzu", loc["SettingsTabGuide"]);
+        Assert.Equal("Güncelleme Mevcut", loc["HeaderUpdateAvailable"]);
+
+        loc.SetLanguage("de");
+        Assert.Equal("Visuelles Handbuch", loc["SettingsTabGuide"]);
     }
 }

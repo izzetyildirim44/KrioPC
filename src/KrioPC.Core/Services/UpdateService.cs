@@ -121,20 +121,45 @@ public sealed class UpdateService : IDisposable
         int currentPid = Environment.ProcessId;
         string scriptPath = Path.Combine(workDir, "apply-patch.ps1");
 
-        // Yalnızca SHA-256'sı değişmiş dosyaları değiştiren ve KrioPC'yi otomatik yeniden açan hafif betik
+        // Yalnızca SHA-256'sı değişmiş dosyaları değiştiren, UWF aktifse diske kalıcı işleyen (uwfmgr file commit)
+        // ve KrioPC'yi otomatik yeniden açan hafif betik
         string psScript = $$"""
             $ErrorActionPreference = 'SilentlyContinue'
             $targetPid = {{currentPid}}
             $srcDir = '{{extractDir.Replace("'", "''")}}'
             $dstDir = '{{appDir.Replace("'", "''")}}'
             $exePath = '{{currentExe.Replace("'", "''")}}'
+            $logPath = Join-Path $env:ProgramData 'KrioPC\update.log'
+            $uwfMgr = Join-Path $env:SystemRoot 'System32\uwfmgr.exe'
+            $hasUwf = Test-Path $uwfMgr
 
-            for ($i = 0; $i -lt 30; $i++) {
+            function Write-UpdateLog([string]$msg) {
+                try {
+                    $logDir = Split-Path -Parent $logPath
+                    if ($logDir -and -not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
+                    Add-Content -Path $logPath -Value "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $msg"
+                } catch {}
+            }
+
+            Write-UpdateLog "Yama güncellemesi başlatıldı (v{{safeVersion}}). UWF mevcut: $hasUwf"
+
+            for ($i = 0; $i -lt 40; $i++) {
                 if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) { break }
                 Start-Sleep -Milliseconds 250
             }
             Start-Sleep -Milliseconds 400
 
+            # Çalışan KrioPC.Service (ör. LAN ajanı) varsa kilit açılması için geçici olarak durdur
+            $serviceWasRunning = $false
+            $serviceProcs = Get-Process -Name 'KrioPC.Service' -ErrorAction SilentlyContinue
+            if ($serviceProcs) {
+                $serviceWasRunning = $true
+                Write-UpdateLog "KrioPC.Service geçici olarak durduruluyor..."
+                $serviceProcs | Stop-Process -Force -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 500
+            }
+
+            $updatedFiles = @()
             Get-ChildItem -Path $srcDir -File -Recurse | ForEach-Object {
                 $rel = $_.FullName.Substring($srcDir.Length).TrimStart('\')
                 $dest = Join-Path $dstDir $rel
@@ -151,10 +176,40 @@ public sealed class UpdateService : IDisposable
                 }
 
                 if ($needsCopy) {
-                    Copy-Item $_.FullName $dest -Force
+                    $copied = $false
+                    for ($attempt = 1; $attempt -le 5; $attempt++) {
+                        try {
+                            Copy-Item $_.FullName $dest -Force -ErrorAction Stop
+                            $copied = $true
+                            break
+                        } catch {
+                            Start-Sleep -Milliseconds 400
+                        }
+                    }
+
+                    if ($copied) {
+                        $updatedFiles += $dest
+                        Write-UpdateLog "Güncellendi: $dest"
+                        # Koruma kalkanı (UWF) aktif olsa bile değişikliği fiziksel diske kalıcı olarak işle
+                        if ($hasUwf) {
+                            $commitOut = & $uwfMgr file commit "$dest" 2>&1
+                            Write-UpdateLog "UWF commit ($rel): $commitOut"
+                        }
+                    } else {
+                        Write-UpdateLog "Kopyalanamadı: $dest"
+                    }
                 }
             }
 
+            if ($serviceWasRunning) {
+                $svcExe = Join-Path $dstDir 'KrioPC.Service.exe'
+                if (Test-Path $svcExe) {
+                    Write-UpdateLog "KrioPC.Service yeniden başlatılıyor..."
+                    Start-Process -FilePath $svcExe -ArgumentList '--agent' -WindowStyle Hidden
+                }
+            }
+
+            Write-UpdateLog "Güncelleme tamamlandı ($($updatedFiles.Count) dosya). KrioPC yeniden başlatılıyor."
             Start-Process -FilePath $exePath
             """;
 
@@ -194,6 +249,36 @@ public sealed class UpdateService : IDisposable
 
     public static void LaunchInstaller(string installerPath, bool silent = true)
     {
+        string uwfMgr = Path.Combine(Environment.SystemDirectory, "uwfmgr.exe");
+        if (silent && File.Exists(uwfMgr))
+        {
+            // UWF aktifse kurulum bittikten sonra KrioPC dosyalarını fiziksel diske kalıcı olarak işle
+            string appDir = AppContext.BaseDirectory.TrimEnd('\\');
+            string wrapperPath = Path.Combine(Path.GetTempPath(), $"KrioPC_Install_{Guid.NewGuid():N}.ps1");
+            string wrapperScript = $$"""
+                $ErrorActionPreference = 'SilentlyContinue'
+                $installer = '{{installerPath.Replace("'", "''")}}'
+                $appDir = '{{appDir.Replace("'", "''")}}'
+                $uwfMgr = '{{uwfMgr.Replace("'", "''")}}'
+
+                $proc = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS' -Wait -PassThru
+                if (Test-Path $appDir) {
+                    Get-ChildItem -Path $appDir -File -Recurse | ForEach-Object {
+                        & $uwfMgr file commit "$($_.FullName)" 2>$null | Out-Null
+                    }
+                }
+                """;
+            File.WriteAllText(wrapperPath, wrapperScript);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{wrapperPath}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            });
+            return;
+        }
+
         Process.Start(new ProcessStartInfo
         {
             FileName = installerPath,

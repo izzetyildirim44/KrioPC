@@ -16,8 +16,8 @@ public sealed class LocalizationService : INotifyPropertyChanged
 
     public static IReadOnlyList<LanguageOption> SupportedLanguages { get; } =
     [
-        new("tr", "Türkçe"),
         new("en", "English"),
+        new("tr", "Türkçe"),
         new("de", "Deutsch"),
         new("fr", "Français"),
         new("es", "Español"),
@@ -39,7 +39,7 @@ public sealed class LocalizationService : INotifyPropertyChanged
     ];
 
     private readonly Dictionary<string, Dictionary<string, string>> _catalogs = new(StringComparer.OrdinalIgnoreCase);
-    private string _currentLanguage = "tr";
+    private string _currentLanguage = "en";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -111,10 +111,6 @@ public sealed class LocalizationService : INotifyPropertyChanged
             if (_catalogs.ContainsKey(normalized))
                 return normalized;
         }
-
-        string osLang = NormalizeCode(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
-        if (_catalogs.ContainsKey(osLang))
-            return osLang;
 
         return _catalogs.ContainsKey("en") ? "en" : "tr";
     }

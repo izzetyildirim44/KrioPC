@@ -16,6 +16,7 @@ public partial class SettingsWindow : Window
     private const string TrayTaskName = "KrioPC_Tepsi_Baslangic";
 
     private readonly SettingsService _settingsService;
+    private readonly UpdateManifest? _pendingUpdate;
     private readonly Action<string> _onLanguageChanged;
     private readonly Func<Task> _onCheckUpdatesRequested;
     private readonly Action _onChangePasswordRequested;
@@ -31,6 +32,7 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
         _settingsService = settingsService;
+        _pendingUpdate = pendingUpdate;
         _onLanguageChanged = onLanguageChanged;
         _onCheckUpdatesRequested = onCheckUpdatesRequested;
         _onChangePasswordRequested = onChangePasswordRequested;
@@ -39,19 +41,29 @@ public partial class SettingsWindow : Window
         LanguageComboBox.SelectedValue = LocalizationService.Instance.CurrentLanguage;
         _initializing = false;
 
-        Version currentVer = UpdateService.GetCurrentVersion();
-        if (pendingUpdate is not null)
+        RefreshUpdateUi();
+        if (_pendingUpdate is not null)
         {
-            UpdateStatusText.Text = $"Yeni sürüm hazır: v{pendingUpdate.Version} (Mevcut: v{currentVer})";
-            UpdateActionButton.Content = $"v{pendingUpdate.Version} Güncelle";
             StartGreenPulse(UpdateActionButton);
-        }
-        else
-        {
-            UpdateStatusText.Text = $"Mevcut sürüm: v{currentVer}";
         }
 
         RefreshTrayStartupUi();
+    }
+
+    private void RefreshUpdateUi()
+    {
+        var loc = LocalizationService.Instance;
+        Version currentVer = UpdateService.GetCurrentVersion();
+        if (_pendingUpdate is not null)
+        {
+            UpdateStatusText.Text = loc.Format("SettingsUpdateReady", _pendingUpdate.Version, currentVer);
+            UpdateActionButton.Content = loc.Format("SettingsUpdateNowBtn", _pendingUpdate.Version);
+        }
+        else
+        {
+            UpdateStatusText.Text = loc.Format("SettingsUpdateCurrent", currentVer);
+            UpdateActionButton.Content = loc["SettingsUpdateCheckBtn"];
+        }
     }
 
     private static bool QueryTrayStartupTask()
@@ -78,23 +90,24 @@ public partial class SettingsWindow : Window
 
     private void RefreshTrayStartupUi()
     {
+        var loc = LocalizationService.Instance;
         _trayStartupActive = QueryTrayStartupTask();
 
         if (_trayStartupActive)
         {
             TrayStartupButton.Style = (Style)FindResource("SuccessButton");
-            TrayStartupButton.Content = "Aktif";
+            TrayStartupButton.Content = loc["SettingsTrayActiveBtn"];
             TrayStatusDot.Fill = (System.Windows.Media.Brush)FindResource("SuccessBrush");
             TrayStartupCard.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
-            TrayStartupStatusText.Text = "Aktif — Windows açıldığında simge tepside otomatik görünür (kapatmak için tıklayın).";
+            TrayStartupStatusText.Text = loc["SettingsTrayActiveDesc"];
         }
         else
         {
             TrayStartupButton.Style = (Style)FindResource("SecondaryButton");
-            TrayStartupButton.Content = "Etkinleştir";
+            TrayStartupButton.Content = loc["SettingsTrayEnableBtn"];
             TrayStatusDot.Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139));
             TrayStartupCard.BorderBrush = (System.Windows.Media.Brush)FindResource("CardBorderBrush");
-            TrayStartupStatusText.Text = "Pasif — Windows açıldığında tepside otomatik başlamaz.";
+            TrayStartupStatusText.Text = loc["SettingsTrayInactiveDesc"];
         }
     }
 
@@ -119,6 +132,8 @@ public partial class SettingsWindow : Window
             return;
 
         _onLanguageChanged(code);
+        RefreshUpdateUi();
+        RefreshTrayStartupUi();
     }
 
     private async void UpdateActionButton_Click(object sender, RoutedEventArgs e)

@@ -1,9 +1,9 @@
 {
-    "version":  "0.9.3",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.3.exe",
-    "sha256":  "559230deaa5a10e26b7de5841109e9b778dac0c405398977e129c3ae018e9757",
-    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.3.zip",
-    "patchSha256":  "e8a90626601e51eb72dc199ae5472aef010ee6362723c0e42106d047568fc429",
-    "releaseNotes":  "Akıllı Kalkan koruması etkinleştirilirken Windows kavşak noktalarında (Documents/My Music vb.) oluşan sessiz çökme ve korumanın kaydedilmemesi hatası giderildi. Ana pencere ve uygulama geneline güvenli hata yakalama eklendi. Yeni sürüm algılandığında Yenile butonunun solunda yanıp sönen 'Güncelleme Mevcut' uyarısı eklendi.",
-    "publishedAt":  "2026-12-18T08:15:00Z"
+    "version":  "0.9.4",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.4.exe",
+    "sha256":  "cdd0b8b58826f6e95d7850daec420b9a51ba6f7a8681e524eaf900fa4e71f068",
+    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.4.zip",
+    "patchSha256":  "645506d0eaa6e1504af5ffc5a5d2b8104c59b01c8f508a3c2c356b19140d8fe4",
+    "releaseNotes":  "Koruma kalkanı (UWF / Akıllı Kalkan) aktif olsa bile KrioPC güncellemeleri diske kalıcı olarak uygulanır (uwfmgr file commit ve yerleşik KrioPC istisnası). Varsayılan dil İngilizce (en) yapıldı. Ayarlar penceresi ve 5 bölümlü Görselli Kullanım Kılavuzu 20 Avrupa dilinde canlı olarak çevrilir.",
+    "publishedAt":  "2026-12-18T09:40:00Z"
 }

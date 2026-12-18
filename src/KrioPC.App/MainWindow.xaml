@@ -33,7 +33,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="KrioPC" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                     <Border Background="#1E3A5F" CornerRadius="6" Padding="8,2" Margin="10,4,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="v0.9.3" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="v0.9.4" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                     </Border>
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="8,4,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="EngineModeBadgeText" Text="..." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
@@ -50,11 +50,10 @@
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="UpdateAvailableButton"
-                        Content="Güncelleme Mevcut"
+                        Content="{Binding [HeaderUpdateAvailable], Source={x:Static loc:LocalizationService.Instance}}"
                         Style="{StaticResource SuccessButton}"
                         Margin="0,0,10,0"
                         Visibility="Collapsed"
-                        ToolTip="Yeni sürüm mevcut! Güncellemek için tıklayın."
                         Click="UpdateAvailableButton_Click" />
                 <Button x:Name="RefreshButton"
                         Content="{Binding [HeaderRefresh], Source={x:Static loc:LocalizationService.Instance}}"

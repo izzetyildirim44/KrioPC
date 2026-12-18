@@ -340,8 +340,8 @@ public partial class MainWindow : Window
         }
 
         string modeHint = latest.HasPatchPackage
-            ? "Kurulum sihirbazı açılmadan yalnızca değişen dosyalar güncellenip uygulama otomatik yeniden başlatılacaktır."
-            : "Güncelleme arka planda sessizce uygulanacaktır.";
+            ? "Koruma kalkanı aktif olsa bile kurulum sihirbazı açılmadan yalnızca değişen dosyalar kalıcı olarak güncellenip uygulama otomatik yeniden başlatılacaktır."
+            : "Koruma kalkanı aktif olsa bile güncelleme arka planda sessizce ve kalıcı olarak uygulanacaktır.";
 
         string prompt = $"{headerMsg}\n\nDeğişiklikler:\n{latest.ReleaseNotes}\n\n{modeHint}\n\nŞimdi güncellensin mi?";
         if (MessageBox.Show(prompt, "KrioPC — Yeni Sürüm Mevcut", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)

@@ -228,6 +228,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
             return 0;
 
         int restoredCount = 0;
+        List<string> effectiveExclusions = BuildEffectiveExclusions(settings.SmartShieldExclusions);
         foreach (string folder in settings.SmartShieldProtectedFolders)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -238,7 +239,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
             if (!Directory.Exists(snapshotDir))
                 continue;
 
-            restoredCount += SyncDirectory(snapshotDir, folder, settings.SmartShieldExclusions, cancellationToken);
+            restoredCount += SyncDirectory(snapshotDir, folder, effectiveExclusions, checkSourceForExclusions: false, cancellationToken);
         }
 
         return restoredCount;
@@ -250,6 +251,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
     public void CaptureBaseline(KrioSettings settings, CancellationToken cancellationToken = default)
     {
         Directory.CreateDirectory(_baselineRoot);
+        List<string> effectiveExclusions = BuildEffectiveExclusions(settings.SmartShieldExclusions);
 
         foreach (string folder in settings.SmartShieldProtectedFolders)
         {
@@ -258,8 +260,36 @@ public sealed class SmartShieldEngine : IProtectionEngine
                 continue;
 
             string snapshotDir = GetSnapshotPathFor(folder);
-            SyncDirectory(folder, snapshotDir, settings.SmartShieldExclusions, cancellationToken);
+            SyncDirectory(folder, snapshotDir, effectiveExclusions, checkSourceForExclusions: true, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Kullanıcı istisnalarına ek olarak KrioPC'nin kendi kurulum ve veri klasörlerini
+    /// koruma kalkanı geri yüklemesinden her zaman hariç tutar; böylece KrioPC güncellemeleri kalıcı kalır.
+    /// </summary>
+    private List<string> BuildEffectiveExclusions(IReadOnlyList<string> userExclusions)
+    {
+        var list = new List<string>(userExclusions.Count + 3);
+        list.AddRange(userExclusions);
+
+        string[] protectedSystemPaths =
+        [
+            AppContext.BaseDirectory.TrimEnd('\\'),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "KrioPC"),
+            _baselineRoot.TrimEnd('\\')
+        ];
+
+        foreach (string path in protectedSystemPaths)
+        {
+            if (!string.IsNullOrWhiteSpace(path) &&
+                !list.Contains(path, StringComparer.OrdinalIgnoreCase))
+            {
+                list.Add(path);
+            }
+        }
+
+        return list;
     }
 
     private string GetSnapshotPathFor(string sourceFolder)
@@ -276,6 +306,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
         string sourceDir,
         string targetDir,
         IReadOnlyList<string> exclusions,
+        bool checkSourceForExclusions = false,
         CancellationToken cancellationToken = default)
     {
         if (IsReparsePoint(sourceDir) || IsReparsePoint(targetDir))
@@ -297,11 +328,12 @@ public sealed class SmartShieldEngine : IProtectionEngine
             foreach (string targetFile in Directory.EnumerateFiles(targetDir, "*", SafeEnumerateOptions))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (IsExcluded(targetFile, exclusions))
-                    continue;
-
                 string fileName = Path.GetFileName(targetFile);
                 string expectedSource = Path.Combine(sourceDir, fileName);
+                string exclusionCheckPath = checkSourceForExclusions ? expectedSource : targetFile;
+                if (IsExcluded(exclusionCheckPath, exclusions))
+                    continue;
+
                 if (!File.Exists(expectedSource))
                 {
                     try
@@ -324,11 +356,15 @@ public sealed class SmartShieldEngine : IProtectionEngine
             foreach (string targetSubDir in Directory.EnumerateDirectories(targetDir, "*", SafeEnumerateOptions))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (IsExcluded(targetSubDir, exclusions) || IsReparsePoint(targetSubDir))
+                if (IsReparsePoint(targetSubDir))
                     continue;
 
                 string dirName = Path.GetFileName(targetSubDir);
                 string expectedSource = Path.Combine(sourceDir, dirName);
+                string exclusionCheckPath = checkSourceForExclusions ? expectedSource : targetSubDir;
+                if (IsExcluded(exclusionCheckPath, exclusions))
+                    continue;
+
                 if (!Directory.Exists(expectedSource))
                 {
                     try
@@ -353,8 +389,9 @@ public sealed class SmartShieldEngine : IProtectionEngine
                 cancellationToken.ThrowIfCancellationRequested();
                 string fileName = Path.GetFileName(sourceFile);
                 string targetFile = Path.Combine(targetDir, fileName);
+                string exclusionCheckPath = checkSourceForExclusions ? sourceFile : targetFile;
 
-                if (IsExcluded(sourceFile, exclusions) || IsExcluded(targetFile, exclusions))
+                if (IsExcluded(exclusionCheckPath, exclusions))
                     continue;
 
                 try
@@ -390,11 +427,12 @@ public sealed class SmartShieldEngine : IProtectionEngine
 
                 string dirName = Path.GetFileName(sourceSubDir);
                 string targetSubDir = Path.Combine(targetDir, dirName);
+                string exclusionCheckPath = checkSourceForExclusions ? sourceSubDir : targetSubDir;
 
-                if (IsExcluded(sourceSubDir, exclusions) || IsExcluded(targetSubDir, exclusions))
+                if (IsExcluded(exclusionCheckPath, exclusions))
                     continue;
 
-                changes += SyncDirectory(sourceSubDir, targetSubDir, exclusions, cancellationToken);
+                changes += SyncDirectory(sourceSubDir, targetSubDir, exclusions, checkSourceForExclusions, cancellationToken);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
