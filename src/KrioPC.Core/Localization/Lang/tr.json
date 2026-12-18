@@ -398,5 +398,13 @@
   "LiveStatusResumed": "Otomatik yenileme aktif (5 sn).",
   "LockWinSubtitle": "Öğretmen kilidi açtığında ekranınız otomatik olarak normale dönecektir.",
   "BusySavingAutoShutdown": "Otomatik kapatma saati kaydediliyor...",
-  "DriveStatusUnsupported": "Bulut / CD-DVD sürücüsü (koruma desteklenmez)"
+  "DriveStatusUnsupported": "Bulut / CD-DVD sürücüsü (koruma desteklenmez)",
+  "BtnProtectionList": "Koruma Listesi",
+  "ProtectionListTitle": "Akıllı Kalkan — Koruma Listesi",
+  "ProtectionListDrivesHeader": "Koruma Listesindeki Sürücüler:",
+  "ProtectionListFoldersHeader": "Korunan Sistem Klasörleri:",
+  "ProtectionListExclusionsHeader": "Hariç Tutulan Klasörler:",
+  "ProtectionListEmpty": "(Henüz eklenmedi)",
+  "ProtectionListStatusActive": "Durum: Koruma AKTİF (Dondurulmuş)",
+  "ProtectionListStatusPending": "Durum: Liste hazır — etkinleştirmek için üstten Korumayı Etkinleştir (Dondur) düğmesine basın."
 }

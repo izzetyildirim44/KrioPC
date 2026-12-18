@@ -1,9 +1,9 @@
 {
-  "version": "1.2.2",
-  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.2.exe",
-  "sha256": "995bdbaa272d5db178408f0c0a953f93df9d722395b6d781710f142afe5df40b",
-  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.2.zip",
-  "patchSha256": "e7c8927f683a366b6391d5f25ee212a869c83224adc8f7da68aff20afb0df11f",
-  "releaseNotes": "Bulut sürücüleri (Google Drive, OneDrive, AirLiveDrive, Dropbox vb.) ve CD/DVD sürücülerinde Korumaya Al / Korumayı Kaldır düğmeleri gizlendi ve koruma dışı durum etiketi eklendi.",
-  "publishedAt": "2026-12-18T18:36:00Z"
+  "version": "1.2.3",
+  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.3.exe",
+  "sha256": "6887eb8fe9fa3123e1f061ddbb66a83610a11fe3e1d615baa7128c23f8e012c9",
+  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.3.zip",
+  "patchSha256": "8870e861aca28d3f1f2a0702684ca9448b2fe2cd51e64ebcfba0885c19f6ba15",
+  "releaseNotes": "Korunacak Sürücüler sekmesine Akıllı Kalkan Koruma Listesi düğmesi eklendi; koruma listesine alınan sürücüler, korunan sistem klasörleri, hariç tutulanlar ve aktiflik durumu tek tıkla görüntülenebilir.",
+  "publishedAt": "2026-12-18T18:42:00Z"
 }

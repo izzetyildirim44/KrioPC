@@ -556,6 +556,42 @@ public partial class MainWindow : Window
             () => _engine.UnprotectDriveAsync(driveLetter));
     }
 
+    private async void ShowProtectionListButton_Click(object sender, RoutedEventArgs e)
+    {
+        var loc = LocalizationService.Instance;
+        KrioSettings settings = _settingsService.Load();
+        ProtectionOverview overview = await _engine.GetOverviewAsync();
+
+        List<string> drives = _engine is UwfProtectionEngine
+            ? overview.Drives.Where(d => d.IsProtectedCurrent || d.IsProtectedNextBoot).Select(d => d.DriveLetter).ToList()
+            : settings.SmartShieldProtectedDrives;
+
+        List<string> folders = settings.SmartShieldProtectedFolders;
+        List<string> exclusions = _engine is UwfProtectionEngine
+            ? overview.Exclusions.Select(x => x.FullPath).ToList()
+            : settings.SmartShieldExclusions;
+
+        bool isActive = overview.IsFilterEnabledCurrent || settings.SmartShieldEnabled;
+
+        string drivesText = drives.Count > 0 ? string.Join(", ", drives) : loc["ProtectionListEmpty"];
+        string foldersText = folders.Count > 0
+            ? string.Join(Environment.NewLine, folders.Select(f => $"  • {f}"))
+            : $"  {loc["ProtectionListEmpty"]}";
+        string exclusionsText = exclusions.Count > 0
+            ? string.Join(Environment.NewLine, exclusions.Select(x => $"  • {x}"))
+            : $"  {loc["ProtectionListEmpty"]}";
+
+        string statusLine = isActive ? loc["ProtectionListStatusActive"] : loc["ProtectionListStatusPending"];
+
+        string body =
+            $"{statusLine}\n\n" +
+            $"{loc["ProtectionListDrivesHeader"]} {drivesText}\n\n" +
+            $"{loc["ProtectionListFoldersHeader"]}\n{foldersText}\n\n" +
+            $"{loc["ProtectionListExclusionsHeader"]}\n{exclusionsText}";
+
+        MessageBox.Show(body, loc["ProtectionListTitle"], MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private void BrowseExclusionButton_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog

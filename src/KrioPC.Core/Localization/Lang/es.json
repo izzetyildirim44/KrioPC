@@ -398,5 +398,13 @@
   "LiveStatusResumed": "Auto-refresh active (5s).",
   "LockWinSubtitle": "Your screen will return to normal automatically when the teacher unlocks it.",
   "BusySavingAutoShutdown": "Saving auto-shutdown schedule...",
-  "DriveStatusUnsupported": "Unidad en la nube / CD-DVD (no protegible)"
+  "DriveStatusUnsupported": "Unidad en la nube / CD-DVD (no protegible)",
+  "BtnProtectionList": "Lista de protección",
+  "ProtectionListTitle": "Smart Shield — Lista de protección",
+  "ProtectionListDrivesHeader": "Drives in Protection List:",
+  "ProtectionListFoldersHeader": "Protected System Folders:",
+  "ProtectionListExclusionsHeader": "Excluded Folders:",
+  "ProtectionListEmpty": "(None added yet)",
+  "ProtectionListStatusActive": "Status: Protection ACTIVE (Frozen)",
+  "ProtectionListStatusPending": "Status: List ready — click Enable Protection (Freeze) at the top to activate."
 }
