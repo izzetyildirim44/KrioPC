@@ -241,22 +241,22 @@ public partial class MainWindow : Window
             _pendingUpdate = check.Latest;
             Dispatcher.Invoke(() => ActivateGreenPulseUpdateButton(check.Latest.Version));
 
-            // Yama paketi varsa uygulamayı kapatmadan arka planda otomatik indirip diske kalıcı olarak uygula
+            // Yama paketi varsa arka planda otomatik indirip diske kalıcı uygula, ardından kendini kapatıp yeni sürümle yeniden başlat
             if (check.Latest.HasPatchPackage)
             {
-                var (ok, _, msg) = await _updateService.ApplyHotSwapPatchAsync(check.Latest);
+                var (ok, updatedCount, msg) = await _updateService.ApplyHotSwapPatchAsync(check.Latest);
                 if (ok)
                 {
                     _updateAppliedInBackground = true;
                     _appliedUpdateVersion = check.Latest.Version;
                     Dispatcher.Invoke(() =>
                     {
-                        UpdateAvailableButton.Content = $"v{check.Latest.Version} ✓";
-                        UpdateAvailableButton.ToolTip = LocalizationService.Instance.Format("UpdateAutoAppliedTooltip", check.Latest.Version);
                         FooterStatusText.Text = msg;
-                        if (!IsVisible)
+                        if (updatedCount > 0)
                         {
-                            _trayIconService.ShowBalloon("KrioPC", msg);
+                            bool wasHidden = !IsVisible;
+                            UpdateService.RestartCurrentApplication(startMinimized: wasHidden);
+                            ExitApplication();
                         }
                     });
                 }
@@ -454,9 +454,8 @@ public partial class MainWindow : Window
 
             _updateAppliedInBackground = true;
             _appliedUpdateVersion = latest.Version;
-            UpdateAvailableButton.Content = $"v{latest.Version} ✓";
-            UpdateAvailableButton.ToolTip = msg;
-            MessageBox.Show(msg, loc["MsgTitleUpdateDone"], MessageBoxButton.OK, MessageBoxImage.Information);
+            UpdateService.RestartCurrentApplication(startMinimized: false);
+            ExitApplication();
             return;
         }
 

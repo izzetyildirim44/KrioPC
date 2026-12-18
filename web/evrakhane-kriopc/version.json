@@ -1,9 +1,9 @@
 {
-    "version":  "1.0.1",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.0.1.exe",
-    "sha256":  "0f951ae3224c6b6789da957c3703dcbc1a7bf6c53083d16fa33b7a7579517085",
-    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.0.1.zip",
-    "patchSha256":  "e12058b4dbe348a65bf614280ff970bed9a08f4945a8b03f60f03d1176958076",
-    "releaseNotes":  "Lisans sistemine Tek (1 PC), 20 PC, 100 PC ve Sınırsız paket katmanları eklendi.",
-    "publishedAt":  "2026-12-18T12:46:00Z"
+    "version":  "1.0.2",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.0.2.exe",
+    "sha256":  "b8dbfcaf0b4f3e6a954ced90bbdede52956be92ae16d92a318e9303357f474b9",
+    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.0.2.zip",
+    "patchSha256":  "d2116e519096993dd85863575004cc01f1fd685d65499dec9c14e56a2e393db4",
+    "releaseNotes":  "Otomatik güncelleme tamamlandıktan sonra uygulama kendini kapatıp yeni sürümle (ve açıksa LAN servisiyle birlikte) otomatik yeniden başlatır.",
+    "publishedAt":  "2026-12-18T12:57:00Z"
 }

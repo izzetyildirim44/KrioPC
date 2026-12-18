@@ -341,6 +341,52 @@ public sealed class UpdateService : IDisposable
     }
 
     /// <summary>
+    /// Hot-swap güncellemesi tamamlandıktan sonra yeni KrioPC.App.exe sürümünü başlatır.
+    /// Çalışan KrioPC.Service (LAN ajanı) varsa onu da yeni sürümle yeniler.
+    /// </summary>
+    public static void RestartCurrentApplication(bool startMinimized = false)
+    {
+        try
+        {
+            string appDir = AppContext.BaseDirectory.TrimEnd('\\');
+            string serviceExe = Path.Combine(appDir, "KrioPC.Service.exe");
+            Process[] runningServices = Process.GetProcessesByName("KrioPC.Service");
+            if (runningServices.Length > 0 && File.Exists(serviceExe))
+            {
+                foreach (Process p in runningServices)
+                {
+                    try { p.Kill(); p.WaitForExit(3_000); } catch { }
+                    finally { p.Dispose(); }
+                }
+
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = serviceExe,
+                    Arguments = "--agent",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+            }
+
+            string appExe = Path.Combine(appDir, "KrioPC.App.exe");
+            if (!File.Exists(appExe))
+                appExe = Environment.ProcessPath ?? appExe;
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = appExe,
+                Arguments = startMinimized ? "--minimized" : string.Empty,
+                UseShellExecute = true
+            });
+            WriteUpdateLog($"Yeni sürüm başlatıldı: {appExe} (minimized={startMinimized})");
+        }
+        catch (Exception ex)
+        {
+            WriteUpdateLog($"Yeniden başlatma hatası: {ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// Önceki hot-swap güncellemesinden kalan *.old dosyalarını açılışta sessizce temizler.
     /// </summary>
     public static void CleanupOldUpdateArtifacts(string? targetDirectory = null)
