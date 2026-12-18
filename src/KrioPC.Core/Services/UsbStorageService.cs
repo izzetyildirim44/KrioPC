@@ -1,3 +1,4 @@
+using KrioPC.Core.Localization;
 using KrioPC.Core.Models;
 using Microsoft.Win32;
 
@@ -35,30 +36,25 @@ public sealed class UsbStorageService : IUsbStorageService
 
     public OperationResult SetUsbStorageLocked(bool locked)
     {
+        var loc = LocalizationService.Instance;
         try
         {
             using RegistryKey? key = Registry.LocalMachine.OpenSubKey(UsbStorKeyPath, writable: true);
             if (key is null)
             {
-                return new OperationResult(
-                    false,
-                    "USBSTOR kayıt defteri anahtarı bulunamadı. Yönetici yetkisiyle çalıştığınızdan emin olun.");
+                return new OperationResult(false, loc["OpUsbAdminRequired"]);
             }
 
             key.SetValue("Start", locked ? StartDisabled : StartManualEnabled, RegistryValueKind.DWord);
-            return new OperationResult(
-                true,
-                locked
-                    ? "USB bellek erişimi kilitlendi. Yeni takılan USB bellekler engellenecektir."
-                    : "USB bellek kilidi açıldı. USB depolama aygıtları yeniden kullanılabilir.");
+            return new OperationResult(true, locked ? loc["OpUsbLocked"] : loc["OpUsbUnlocked"]);
         }
         catch (UnauthorizedAccessException)
         {
-            return new OperationResult(false, "USB bellek kilidini değiştirmek için yönetici yetkisi gereklidir.");
+            return new OperationResult(false, loc["OpUsbAdminRequired"]);
         }
         catch (Exception ex)
         {
-            return new OperationResult(false, $"USB kilidi ayarlanamadı: {ex.Message}");
+            return new OperationResult(false, loc.Format("OpUsbError", ex.Message));
         }
     }
 }

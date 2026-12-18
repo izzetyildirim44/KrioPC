@@ -149,16 +149,17 @@ public partial class MainWindow : Window
 
     private async Task RefreshStateAsync()
     {
-        SetBusy(true, "Sistem ve sürücü durumu okunuyor...");
+        var loc = LocalizationService.Instance;
+        SetBusy(true, loc["StatusReadingSystem"]);
         try
         {
             _currentOverview = await _engine.GetOverviewAsync();
             BindOverview(_currentOverview);
-            SetBusy(false, "Sistem durumu güncellendi.");
+            SetBusy(false, loc["StatusUpdated"]);
         }
         catch (Exception ex)
         {
-            SetBusy(false, $"Durum okunurken hata oluştu: {ex.Message}");
+            SetBusy(false, loc.Format("StatusReadError", ex.Message));
         }
     }
 
@@ -247,7 +248,7 @@ public partial class MainWindow : Window
                     Dispatcher.Invoke(() =>
                     {
                         UpdateAvailableButton.Content = $"v{check.Latest.Version} ✓";
-                        UpdateAvailableButton.ToolTip = $"v{check.Latest.Version} arka planda otomatik güncellendi (kapanmadan uygulandı).";
+                        UpdateAvailableButton.ToolTip = LocalizationService.Instance.Format("UpdateAutoAppliedTooltip", check.Latest.Version);
                         FooterStatusText.Text = msg;
                         if (!IsVisible)
                         {
@@ -265,7 +266,8 @@ public partial class MainWindow : Window
 
     private void ActivateGreenPulseUpdateButton(string latestVersion)
     {
-        SettingsButton.ToolTip = $"Yeni sürüm hazır (v{latestVersion})! Güncellemek için Ayarlar'a tıklayın.";
+        var loc = LocalizationService.Instance;
+        SettingsButton.ToolTip = loc.Format("UpdateReadySettingsTooltip", latestVersion);
         SettingsUpdateDot.Visibility = Visibility.Visible;
 
         var pulseBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
@@ -283,7 +285,7 @@ public partial class MainWindow : Window
 
         // Yenile butonunun solundaki "Güncelleme Mevcut" uyarısını yanıp sönen şekilde göster
         UpdateAvailableButton.Visibility = Visibility.Visible;
-        UpdateAvailableButton.ToolTip = $"Yeni sürüm hazır (v{latestVersion})! Güncellemek için tıklayın.";
+        UpdateAvailableButton.ToolTip = loc.Format("UpdateReadyButtonTooltip", latestVersion);
         UpdateAvailableButton.Background = pulseBrush;
         var blinkAnimation = new DoubleAnimation
         {
@@ -295,7 +297,7 @@ public partial class MainWindow : Window
         };
         UpdateAvailableButton.BeginAnimation(OpacityProperty, blinkAnimation);
 
-        FooterStatusText.Text = $"Yeni sürüm mevcut: v{latestVersion} — güncellemek için 'Güncelleme Mevcut' uyarısına veya Ayarlar simgesine tıklayın.";
+        FooterStatusText.Text = loc.Format("UpdateReadyFooter", latestVersion);
     }
 
     private async void UpdateAvailableButton_Click(object sender, RoutedEventArgs e)
@@ -306,9 +308,10 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            var loc = LocalizationService.Instance;
             MessageBox.Show(
-                $"Güncelleme işlemi başlatılırken hata oluştu: {ex.Message}",
-                "KrioPC — Hata",
+                loc.Format("UpdateStartError", ex.Message),
+                loc["MsgTitleError"],
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -330,11 +333,12 @@ public partial class MainWindow : Window
 
     private async Task CheckAndApplyUpdatesAsync()
     {
+        var loc = LocalizationService.Instance;
         if (_updateAppliedInBackground && !string.IsNullOrWhiteSpace(_appliedUpdateVersion))
         {
             MessageBox.Show(
-                $"KrioPC v{_appliedUpdateVersion} uygulama kapanmadan arka planda otomatik olarak güncellendi ve diske kalıcı olarak işlendi.\n\nÇalışmanıza kesintisiz devam edebilirsiniz; bir sonraki açılışta yeni arayüz otomatik olarak yüklenecektir.",
-                "KrioPC — Güncelleme Tamamlandı",
+                loc.Format("UpdateAutoAppliedDialog", _appliedUpdateVersion),
+                loc["MsgTitleUpdateDone"],
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
@@ -345,20 +349,20 @@ public partial class MainWindow : Window
 
         if (latest is null)
         {
-            SetBusy(true, "Güncellemeler denetleniyor...");
+            SetBusy(true, loc["UpdateChecking"]);
             string manifestUrl = _settingsService.Load().UpdateManifestUrl;
             UpdateCheckResult check = await _updateService.CheckForUpdatesAsync(manifestUrl);
             SetBusy(false, check.Message);
 
             if (!check.Success)
             {
-                MessageBox.Show(check.Message, "KrioPC — Güncelleme", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(check.Message, loc["MsgTitleUpdate"], MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (!check.UpdateAvailable || check.Latest is null)
             {
-                MessageBox.Show(check.Message, "KrioPC — Güncelleme", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(check.Message, loc["MsgTitleUpdate"], MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -369,20 +373,20 @@ public partial class MainWindow : Window
         }
         else
         {
-            headerMsg = $"Yeni sürüm mevcut: v{latest.Version}";
+            headerMsg = loc.Format("UpdateHeaderNew", latest.Version);
         }
 
-        var progress = new Progress<double>(pct => FooterStatusText.Text = $"Güncelleme indiriliyor... %{pct:F0}");
+        var progress = new Progress<double>(pct => FooterStatusText.Text = loc.Format("UpdateDownloadingPct", pct));
 
         if (latest.HasPatchPackage)
         {
-            SetBusy(true, "Güncelleme uygulama kapanmadan arka planda uygulanıyor...");
+            SetBusy(true, loc["UpdateApplyingBg"]);
             var (ok, _, msg) = await _updateService.ApplyHotSwapPatchAsync(latest, progress: progress);
             SetBusy(false, msg);
 
             if (!ok)
             {
-                MessageBox.Show(msg, "KrioPC — Güncelleme Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(msg, loc["MsgTitleUpdateError"], MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
@@ -390,21 +394,21 @@ public partial class MainWindow : Window
             _appliedUpdateVersion = latest.Version;
             UpdateAvailableButton.Content = $"v{latest.Version} ✓";
             UpdateAvailableButton.ToolTip = msg;
-            MessageBox.Show(msg, "KrioPC — Güncelleme Tamamlandı", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(msg, loc["MsgTitleUpdateDone"], MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        string prompt = $"{headerMsg}\n\nDeğişiklikler:\n{latest.ReleaseNotes}\n\nKoruma kalkanı aktif olsa bile güncelleme arka planda sessizce ve kalıcı olarak uygulanacaktır.\n\nŞimdi güncellensin mi?";
-        if (MessageBox.Show(prompt, "KrioPC — Yeni Sürüm Mevcut", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        string prompt = loc.Format("UpdatePromptBody", headerMsg, latest.ReleaseNotes);
+        if (MessageBox.Show(prompt, loc["MsgTitleUpdateAvailable"], MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        SetBusy(true, "Güncelleme indiriliyor ve SHA-256 doğrulanıyor...");
+        SetBusy(true, loc["UpdateDownloadingVerify"]);
         var (dlOk, dlMsg, installerPath) = await _updateService.DownloadAndVerifyUpdateAsync(latest, progress);
         SetBusy(false, dlMsg);
 
         if (!dlOk || string.IsNullOrWhiteSpace(installerPath))
         {
-            MessageBox.Show(dlMsg, "KrioPC — Güncelleme Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(dlMsg, loc["MsgTitleUpdateError"], MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
@@ -426,15 +430,16 @@ public partial class MainWindow : Window
 
         if (dialog.ShowDialog() == true)
         {
-            FooterStatusText.Text = "Yönetici parolası başarıyla güncellendi.";
+            FooterStatusText.Text = LocalizationService.Instance["MsgPasswordUpdated"];
         }
     }
 
     private async void EnableUwfFeatureButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         MessageBoxResult confirm = MessageBox.Show(
-            "Windows Unified Write Filter (UWF) özelliği etkinleştirilecek. Bu işlem birkaç dakika sürebilir ve ardından yeniden başlatma gerektirir. Devam edilsin mi?",
-            "KrioPC — UWF Etkinleştirme",
+            loc["PromptEnableUwf"],
+            loc["MsgTitleUwfEnable"],
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
@@ -442,7 +447,7 @@ public partial class MainWindow : Window
             return;
 
         await ExecuteProtectedOperationAsync(
-            "UWF özelliği etkinleştiriliyor, lütfen bekleyin...",
+            loc["BusyEnablingUwf"],
             () => _engine.EnableUwfFeatureAsync());
     }
 
@@ -451,16 +456,15 @@ public partial class MainWindow : Window
         if (_currentOverview is null)
             return;
 
+        var loc = LocalizationService.Instance;
         bool willEnable = !_currentOverview.IsFilterEnabledNextBoot;
-        string prompt = willEnable
-            ? "Sistem koruması etkinleştirilecek. Yeniden başlatma sonrasında korumalı alanlardaki tüm değişiklikler silinecektir. Devam edilsin mi?"
-            : "Sistem koruması devre dışı bırakılacak (Çözülmüş mod). Yapılan değişiklikler kalıcı olacaktır. Devam edilsin mi?";
+        string prompt = willEnable ? loc["PromptEnableFilter"] : loc["PromptDisableFilter"];
 
-        if (MessageBox.Show(prompt, "KrioPC — Onay", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MessageBox.Show(prompt, loc["MsgTitleConfirm"], MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         await ExecuteProtectedOperationAsync(
-            willEnable ? "Koruma etkinleştiriliyor..." : "Koruma devre dışı bırakılıyor...",
+            willEnable ? loc["BusyEnablingFilter"] : loc["BusyDisablingFilter"],
             () => willEnable ? _engine.EnableFilterAsync() : _engine.DisableFilterAsync());
     }
 
@@ -470,7 +474,7 @@ public partial class MainWindow : Window
             return;
 
         await ExecuteProtectedOperationAsync(
-            $"{driveLetter} sürücüsü korumaya alınıyor...",
+            LocalizationService.Instance.Format("BusyProtectingDrive", driveLetter),
             () => _engine.ProtectDriveAsync(driveLetter));
     }
 
@@ -480,7 +484,7 @@ public partial class MainWindow : Window
             return;
 
         await ExecuteProtectedOperationAsync(
-            $"{driveLetter} sürücüsünün koruması kaldırılıyor...",
+            LocalizationService.Instance.Format("BusyUnprotectingDrive", driveLetter),
             () => _engine.UnprotectDriveAsync(driveLetter));
     }
 
@@ -488,7 +492,7 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Korumadan hariç tutulacak klasörü seçin"
+            Title = LocalizationService.Instance["DialogBrowseExclusionTitle"]
         };
 
         if (dialog.ShowDialog(this) == true)
@@ -499,15 +503,16 @@ public partial class MainWindow : Window
 
     private async void AddExclusionButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         string path = ExclusionPathTextBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(path))
         {
-            MessageBox.Show("Lütfen bir klasör veya dosya yolu girin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(loc["MsgEnterExclusionPath"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         await ExecuteProtectedOperationAsync(
-            "İstisna ekleniyor...",
+            loc["BusyAddingExclusion"],
             () => _engine.AddExclusionAsync(path),
             result =>
             {
@@ -522,21 +527,22 @@ public partial class MainWindow : Window
             return;
 
         await ExecuteProtectedOperationAsync(
-            "İstisna kaldırılıyor...",
+            LocalizationService.Instance["BusyRemovingExclusion"],
             () => _engine.RemoveExclusionAsync(fullPath));
     }
 
     private async void SaveOverlayButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         string overlayType = (OverlayTypeComboBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "RAM";
         if (!int.TryParse(OverlaySizeTextBox.Text.Trim(), out int sizeMb) || sizeMb < 512)
         {
-            MessageBox.Show("Lütfen en az 512 MB olacak şekilde geçerli bir önbellek boyutu girin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(loc["MsgInvalidOverlaySize"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         await ExecuteProtectedOperationAsync(
-            "Önbellek ayarları kaydediliyor...",
+            loc["BusySavingOverlay"],
             () => _engine.ConfigureOverlayAsync(overlayType, sizeMb),
             result =>
             {
@@ -564,7 +570,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            result = new OperationResult(false, $"İşlem sırasında beklenmeyen bir hata oluştu: {ex.Message}");
+            result = new OperationResult(false, LocalizationService.Instance.Format("MsgUnexpectedOpError", ex.Message));
         }
         finally
         {
@@ -578,9 +584,10 @@ public partial class MainWindow : Window
 
     private async void RestartButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         MessageBoxResult confirm = MessageBox.Show(
-            "Açık olan tüm dosyalarınızı kaydettiğinizden emin olun. Bilgisayar şimdi yeniden başlatılsın mı?",
-            "KrioPC — Yeniden Başlatma",
+            loc["PromptRestartPc"],
+            loc["MsgTitleRestart"],
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
 
@@ -590,7 +597,7 @@ public partial class MainWindow : Window
         OperationResult result = await _engine.RestartComputerAsync();
         if (!result.Success)
         {
-            MessageBox.Show(result.Message, "KrioPC — Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(result.Message, loc["MsgTitleError"], MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -603,6 +610,7 @@ public partial class MainWindow : Window
 
         _trayIconService.RefreshLocalization();
         RefreshDynamicLocalizedTexts();
+        _ = RefreshStateAsync();
     }
 
     private void RefreshDynamicLocalizedTexts()
@@ -677,25 +685,23 @@ public partial class MainWindow : Window
 
     private void SaveLanSecretButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         string secret = LanSecretBox.Password.Trim();
         if (secret.Length < 8)
         {
-            MessageBox.Show(
-                "Ağ güvenlik anahtarı en az 8 karakter uzunluğunda olmalıdır.",
-                "KrioPC — Uyarı",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            MessageBox.Show(loc["MsgLanSecretTooShort"], loc["MsgTitleWarning"], MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         KrioSettings settings = _settingsService.Load();
         settings.LanSharedSecret = secret;
         _settingsService.Save(settings);
-        FooterStatusText.Text = "Ağ güvenlik anahtarı kaydedildi.";
+        FooterStatusText.Text = loc["MsgLanSecretSaved"];
     }
 
     private async void ToggleLanAgentButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         KrioSettings settings = _settingsService.Load();
 
         if (_lanAgentServer is { IsRunning: true })
@@ -709,11 +715,7 @@ public partial class MainWindow : Window
         string secret = LanSecretBox.Password.Trim();
         if (secret.Length < 8)
         {
-            MessageBox.Show(
-                "Ajanı başlatmadan önce en az 8 karakterli bir Ağ Güvenlik Anahtarı girin.",
-                "KrioPC — Uyarı",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            MessageBox.Show(loc["MsgLanSecretBeforeAgent"], loc["MsgTitleWarning"], MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -727,13 +729,14 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Yerel ağ ajanı başlatılamadı: {ex.Message}", "KrioPC — Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(loc.Format("MsgLanAgentStartFailed", ex.Message), loc["MsgTitleError"], MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private async void DiscoverAgentsButton_Click(object sender, RoutedEventArgs e)
     {
-        SetBusy(true, "Yerel ağdaki KrioPC bilgisayarları taranıyor...");
+        var loc = LocalizationService.Instance;
+        SetBusy(true, loc["BusyScanningLan"]);
         try
         {
             List<AgentStatusDto> found = await _lanConsoleClient.DiscoverAgentsAsync();
@@ -743,8 +746,8 @@ public partial class MainWindow : Window
             }
 
             SetBusy(false, found.Count > 0
-                ? $"{found.Count} bilgisayar keşfedildi."
-                : "Yerel ağda yanıt veren KrioPC ajanı bulunamadı.");
+                ? loc.Format("StatusLanDiscovered", found.Count)
+                : loc["StatusLanNoneFound"]);
 
             if (found.Count > 0 && !string.IsNullOrWhiteSpace(LanSecretBox.Password))
             {
@@ -753,7 +756,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetBusy(false, $"Ağ taraması sırasında hata oluştu: {ex.Message}");
+            SetBusy(false, loc.Format("StatusLanScanError", ex.Message));
         }
     }
 
@@ -762,7 +765,7 @@ public partial class MainWindow : Window
         string raw = ManualHostTextBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(raw))
         {
-            MessageBox.Show("Lütfen bir IP adresi veya bilgisayar adı girin (örnek: 192.168.1.25).", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(LocalizationService.Instance["MsgEnterIpOrHost"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -799,19 +802,20 @@ public partial class MainWindow : Window
 
     private async void LanBulkEnableButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("enable", "Seçili bilgisayarlarda koruma etkinleştirilsin mi (Dondur)?");
+        await ExecuteBulkLanCommandAsync("enable", LocalizationService.Instance["PromptBulkEnable"]);
     }
 
     private async void LanBulkDisableButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("disable", "Seçili bilgisayarlarda koruma devre dışı bırakılsın mı (Çöz)?");
+        await ExecuteBulkLanCommandAsync("disable", LocalizationService.Instance["PromptBulkDisable"]);
     }
 
     private async void OneTimeThawButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         MessageBoxResult confirm = MessageBox.Show(
-            "Sistem tek seferliğine çözülecektir. Bilgisayarı yeniden başlatıp kurulum/güncelleme yaptıktan sonra bir sonraki açılışta koruma otomatik olarak tekrar etkinleştirilecektir. Devam edilsin mi?",
-            "KrioPC — Tek Seferlik Çözme",
+            loc["PromptOneTimeThaw"],
+            loc["MsgTitleOneTimeThaw"],
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
@@ -819,7 +823,7 @@ public partial class MainWindow : Window
             return;
 
         await ExecuteProtectedOperationAsync(
-            "Tek seferlik çözme hazırlanıyor...",
+            loc["BusyOneTimeThaw"],
             () => _maintenanceService.ScheduleOneTimeThawAsync(_engine));
     }
 
@@ -863,12 +867,13 @@ public partial class MainWindow : Window
 
     private async void SaveMaintenanceButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         bool enabled = MaintenanceEnabledCheckBox.IsChecked == true;
         int dayVal = int.TryParse((MaintenanceDayComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString(), out int d) ? d : (int)DayOfWeek.Friday;
         string startTime = MaintenanceStartTextBox.Text.Trim();
         if (!int.TryParse(MaintenanceDurationTextBox.Text.Trim(), out int duration) || duration < 15)
         {
-            MessageBox.Show("Bakım süresi en az 15 dakika olmalıdır.", "KrioPC — Uyarı", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(loc["MsgMaintenanceMinDuration"], loc["MsgTitleWarning"], MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -880,7 +885,7 @@ public partial class MainWindow : Window
             DurationMinutes = duration
         };
 
-        SetBusy(true, "Bakım takvimi kaydediliyor...");
+        SetBusy(true, loc["BusySavingMaintenance"]);
         OperationResult result;
         try
         {
@@ -888,7 +893,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            result = new OperationResult(false, $"Bakım takvimi kaydedilirken hata oluştu: {ex.Message}");
+            result = new OperationResult(false, loc.Format("ErrSavingMaintenance", ex.Message));
         }
         finally
         {
@@ -901,17 +906,17 @@ public partial class MainWindow : Window
 
     private async void LanBulkUsbLockButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("usb-lock", "Seçili bilgisayarlarda USB bellek erişimi kilitlensin mi?");
+        await ExecuteBulkLanCommandAsync("usb-lock", LocalizationService.Instance["PromptBulkUsbLock"]);
     }
 
     private async void LanBulkUsbUnlockButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("usb-unlock", "Seçili bilgisayarlarda USB bellek kilidi açılsın mı?");
+        await ExecuteBulkLanCommandAsync("usb-unlock", LocalizationService.Instance["PromptBulkUsbUnlock"]);
     }
 
     private async void LanBulkRestartButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("restart", "Seçili bilgisayarlar şimdi yeniden başlatılsın mı?");
+        await ExecuteBulkLanCommandAsync("restart", LocalizationService.Instance["PromptBulkRestart"]);
     }
 
     private void LanRemoveSelectedButton_Click(object sender, RoutedEventArgs e)
@@ -928,7 +933,7 @@ public partial class MainWindow : Window
         }
 
         _settingsService.Save(settings);
-        FooterStatusText.Text = $"{selected.Count} bilgisayar listeden çıkarıldı.";
+        FooterStatusText.Text = LocalizationService.Instance.Format("StatusLanRemoved", selected.Count);
     }
 
     private async Task RefreshAllLanAgentsAsync()
@@ -936,14 +941,15 @@ public partial class MainWindow : Window
         if (_lanAgents.Count == 0)
             return;
 
+        var loc = LocalizationService.Instance;
         string secret = LanSecretBox.Password.Trim();
         if (string.IsNullOrWhiteSpace(secret))
         {
-            MessageBox.Show("Durum sorgulamak için Ağ Güvenlik Anahtarını girin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(loc["MsgEnterLanKeyForStatus"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        SetBusy(true, "Sınıf bilgisayarlarının durumu sorgulanıyor...");
+        SetBusy(true, loc["BusyQueryingLan"]);
         Dictionary<string, RemoteCommandResponse> results = await _lanConsoleClient.SendBulkCommandAsync(
             _lanAgents.ToList(),
             secret,
@@ -969,32 +975,33 @@ public partial class MainWindow : Window
             }
         }
 
-        SetBusy(false, $"{okCount}/{results.Count} bilgisayardan güncel durum alındı.");
+        SetBusy(false, loc.Format("StatusLanQueried", okCount, results.Count));
     }
 
     private async Task ExecuteBulkLanCommandAsync(string action, string confirmationPrompt)
     {
+        var loc = LocalizationService.Instance;
         List<AgentStatusDto> targets = LanAgentsListBox.SelectedItems.Count > 0
             ? LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList()
             : _lanAgents.ToList();
 
         if (targets.Count == 0)
         {
-            MessageBox.Show("Önce ağdaki bilgisayarları tarayın veya IP adresi ekleyin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(loc["MsgLanNoTargets"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         string secret = LanSecretBox.Password.Trim();
         if (string.IsNullOrWhiteSpace(secret))
         {
-            MessageBox.Show("Komut göndermek için Ağ Güvenlik Anahtarını girin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(loc["MsgEnterLanKeyForCmd"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        if (MessageBox.Show($"{confirmationPrompt}\n\nHedef bilgisayar sayısı: {targets.Count}", "KrioPC — Toplu İşlem Onayı", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MessageBox.Show(loc.Format("PromptBulkConfirmBody", confirmationPrompt, targets.Count), loc["MsgTitleBulkConfirm"], MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        SetBusy(true, $"{targets.Count} bilgisayara '{action}' komutu gönderiliyor...");
+        SetBusy(true, loc.Format("BusySendingBulkCmd", targets.Count, action));
         Dictionary<string, RemoteCommandResponse> results = await _lanConsoleClient.SendBulkCommandAsync(
             targets,
             secret,
@@ -1021,18 +1028,19 @@ public partial class MainWindow : Window
             }
         }
 
-        SetBusy(false, $"Toplu işlem tamamlandı: {successCount}/{results.Count} başarılı.");
+        SetBusy(false, loc.Format("StatusBulkDone", successCount, results.Count));
     }
 
     private void AddHostToList(string host, int port)
     {
+        var loc = LocalizationService.Instance;
         UpsertLanAgent(new AgentStatusDto
         {
             MachineName = host,
             IpAddress = host,
             Port = port,
-            EngineMode = "Bekleniyor...",
-            OverallStatusText = "Durum sorgulanmadı"
+            EngineMode = loc["LanStatusWaiting"],
+            OverallStatusText = loc["LanStatusNotQueried"]
         });
     }
 
@@ -1061,9 +1069,10 @@ public partial class MainWindow : Window
 
     private static void ShowOperationResult(OperationResult result)
     {
+        var loc = LocalizationService.Instance;
         MessageBox.Show(
             result.Message,
-            result.Success ? "KrioPC — Başarılı" : "KrioPC — Hata",
+            result.Success ? loc["MsgTitleSuccess"] : loc["MsgTitleError"],
             MessageBoxButton.OK,
             result.Success ? MessageBoxImage.Information : MessageBoxImage.Error);
     }

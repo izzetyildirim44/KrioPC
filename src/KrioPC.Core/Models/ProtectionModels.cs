@@ -1,3 +1,5 @@
+using KrioPC.Core.Localization;
+
 namespace KrioPC.Core.Models;
 
 /// <summary>
@@ -15,22 +17,23 @@ public sealed class DriveProtectionInfo
     public bool IsProtectedNextBoot { get; set; }
 
     public string DisplayName => string.IsNullOrWhiteSpace(VolumeLabel)
-        ? $"Yerel Disk ({DriveLetter})"
+        ? LocalizationService.Instance.Format("DriveLocalDisk", DriveLetter)
         : $"{VolumeLabel} ({DriveLetter})";
 
-    public string CapacityText => $"{FreeSpaceGb:F1} GB boş / {TotalSizeGb:F1} GB toplam";
+    public string CapacityText => LocalizationService.Instance.Format("DriveCapacity", FreeSpaceGb, TotalSizeGb);
 
     public string StatusText
     {
         get
         {
+            var loc = LocalizationService.Instance;
             if (IsProtectedCurrent && IsProtectedNextBoot)
-                return "Korumalı (Dondurulmuş)";
+                return loc["DriveStatusProtected"];
             if (!IsProtectedCurrent && IsProtectedNextBoot)
-                return "Yeniden başlatmada korunacak";
+                return loc["DriveStatusPendingProtect"];
             if (IsProtectedCurrent && !IsProtectedNextBoot)
-                return "Yeniden başlatmada çözülecek";
-            return "Korumasız";
+                return loc["DriveStatusPendingUnprotect"];
+            return loc["DriveStatusUnprotected"];
         }
     }
 
@@ -53,7 +56,7 @@ public sealed class OverlayStatus
         ? Math.Clamp((double)ConsumptionMb / MaxSizeMb * 100.0, 0.0, 100.0)
         : 0.0;
 
-    public string SummaryText => $"{ConsumptionMb} MB / {MaxSizeMb} MB kullanılıyor ({OverlayType})";
+    public string SummaryText => LocalizationService.Instance.Format("OverlaySummaryFormat", ConsumptionMb, MaxSizeMb, OverlayType);
 }
 
 /// <summary>
@@ -74,7 +77,7 @@ public sealed class ExclusionItem
 /// </summary>
 public sealed class ProtectionOverview
 {
-    public string EngineMode { get; set; } = "UWF Tam Disk Koruması";
+    public string EngineMode { get; set; } = LocalizationService.Instance["EngineModeUwf"];
     public bool IsUwfEngine { get; set; } = true;
     public bool IsUwfInstalled { get; set; }
     public bool IsFilterEnabledCurrent { get; set; }
@@ -92,15 +95,16 @@ public sealed class ProtectionOverview
     {
         get
         {
+            var loc = LocalizationService.Instance;
             if (IsUwfEngine && !IsUwfInstalled)
-                return "UWF özelliği henüz etkinleştirilmemiş";
+                return loc["OverviewUwfNotInstalled"];
             if (IsFilterEnabledCurrent && IsFilterEnabledNextBoot)
-                return "Koruma Aktif (Sistem Dondurulmuş)";
+                return loc["OverviewProtected"];
             if (!IsFilterEnabledCurrent && IsFilterEnabledNextBoot)
-                return "Koruma Hazır (Yeniden Başlatma Bekleniyor)";
+                return loc["OverviewPendingProtect"];
             if (IsFilterEnabledCurrent && !IsFilterEnabledNextBoot)
-                return "Çözülme Hazır (Yeniden Başlatma Bekleniyor)";
-            return "Koruma Pasif (Sistem Çözülmüş)";
+                return loc["OverviewPendingUnprotect"];
+            return loc["OverviewUnprotected"];
         }
     }
 }

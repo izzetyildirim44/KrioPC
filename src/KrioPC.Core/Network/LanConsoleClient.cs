@@ -68,7 +68,7 @@ public sealed class LanConsoleClient : IDisposable
                         MachineName = beacon.MachineName,
                         IpAddress = ip,
                         Port = beacon.HttpPort,
-                        OverallStatusText = "Keşfedildi (Durum bekleniyor)",
+                        OverallStatusText = Localization.LocalizationService.Instance["LanStatusDiscovered"],
                         LastSeenUtc = DateTime.UtcNow
                     };
                 }

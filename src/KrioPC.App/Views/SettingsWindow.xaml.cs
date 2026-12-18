@@ -152,7 +152,7 @@ public partial class SettingsWindow : Window
         string serviceExe = Path.Combine(AppContext.BaseDirectory, "KrioPC.Service.exe");
         if (!File.Exists(serviceExe))
         {
-            MessageBox.Show("KrioPC.Service.exe bulunamadı.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(LocalizationService.Instance["ErrServiceExeMissing"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -171,7 +171,7 @@ public partial class SettingsWindow : Window
         if (p?.ExitCode != 0)
         {
             MessageBox.Show(
-                "Başlangıç görevi güncellenemedi. Uygulamanın yönetici olarak çalıştığından emin olun.",
+                LocalizationService.Instance["ErrTrayTaskUpdateFailed"],
                 "KrioPC",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);

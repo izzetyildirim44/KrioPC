@@ -1,9 +1,9 @@
 {
-    "version":  "0.9.6",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.6.exe",
-    "sha256":  "07107cf0b42409b318e0446fe9141966df417e10315312fadcadd68f1a931abe",
-    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.6.zip",
-    "patchSha256":  "a2c00b71b37628196af5c8e52d0539bfab1202ef3b2967cfed0d25912418731f",
-    "releaseNotes":  "Uygulama kapanmadan arka planda otomatik güncelleme (Windows NTFS .old hot-swap + UWF file commit) eklendi. Yeni sürüm algılandığında kullanıcı onayı gerekmeden ve pencere kapanmadan dosyalar diske kalıcı olarak güncellenir.",
-    "publishedAt":  "2026-12-18T10:15:00Z"
+    "version":  "0.9.7",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.7.exe",
+    "sha256":  "a13af17b203e0d5b2f7f1f7adc52eeb1f14517e5ce64e5c5336208b47a776d10",
+    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.7.zip",
+    "patchSha256":  "2c619871264fe29a8cee62c265bad8a338c0711a719f822cc1586a12bdafa374",
+    "releaseNotes":  "Uygulamadaki tüm kalan sabit Türkçe metinler (sürücü durumları, motor rozeti, önbellek özeti, durum çubuğu, uyarı/onay diyalogları ve motor sonuç mesajları) 20 Avrupa diline taşındı ve dil değiştirildiğinde anında güncellenecek şekilde bağlandı.",
+    "publishedAt":  "2026-12-18T10:30:00Z"
 }

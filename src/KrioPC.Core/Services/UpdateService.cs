@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using KrioPC.Core.Localization;
 
 namespace KrioPC.Core.Services;
 
@@ -69,19 +70,19 @@ public sealed class UpdateService : IDisposable
             UpdateManifest? manifest = JsonSerializer.Deserialize<UpdateManifest>(json, JsonOptions);
             if (manifest is null || !Version.TryParse(manifest.Version, out Version? latest))
             {
-                return new UpdateCheckResult(false, false, current.ToString(), null, "Güncelleme bilgisi okunamadı.");
+                return new UpdateCheckResult(false, false, current.ToString(), null, LocalizationService.Instance["UpdManifestError"]);
             }
 
             bool isNewer = latest > current;
             string msg = isNewer
-                ? $"Yeni sürüm mevcut: v{latest} (Mevcut: v{current})"
-                : $"KrioPC güncel (v{current}).";
+                ? LocalizationService.Instance.Format("UpdNewAvailable", latest, current)
+                : LocalizationService.Instance.Format("UpdUpToDate", current);
 
             return new UpdateCheckResult(true, isNewer, current.ToString(), manifest, msg);
         }
         catch (Exception ex)
         {
-            return new UpdateCheckResult(false, false, current.ToString(), null, $"Güncelleme sunucusuna ulaşılamadı: {ex.Message}");
+            return new UpdateCheckResult(false, false, current.ToString(), null, LocalizationService.Instance.Format("UpdServerError", ex.Message));
         }
     }
 
@@ -333,8 +334,8 @@ public sealed class UpdateService : IDisposable
         try { Directory.Delete(workDir, recursive: true); } catch { /* geçici klasör sonra temizlenir */ }
 
         string summary = updatedCount > 0
-            ? $"KrioPC v{manifest.Version} uygulama kapanmadan arka planda otomatik güncellendi ({updatedCount} dosya)."
-            : $"KrioPC dosyaları zaten v{manifest.Version} ile güncel.";
+            ? LocalizationService.Instance.Format("UpdHotSwapSuccess", manifest.Version, updatedCount)
+            : LocalizationService.Instance.Format("UpdHotSwapUpToDate", manifest.Version);
         WriteUpdateLog(summary);
         return (true, updatedCount, summary);
     }
@@ -521,7 +522,7 @@ public sealed class UpdateService : IDisposable
             if (!actualHex.Equals(expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase))
             {
                 try { File.Delete(targetPath); } catch { /* yok say */ }
-                return (false, "İndirilen dosyanın SHA-256 güvenlik doğrulaması başarısız oldu! Dosya silindi.");
+                return (false, LocalizationService.Instance["UpdSha256Failed"]);
             }
         }
 

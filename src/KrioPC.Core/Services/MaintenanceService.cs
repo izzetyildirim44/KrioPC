@@ -1,3 +1,4 @@
+using KrioPC.Core.Localization;
 using KrioPC.Core.Models;
 
 namespace KrioPC.Core.Services;
@@ -44,7 +45,7 @@ public sealed class MaintenanceService
 
         return new OperationResult(
             true,
-            "Tek seferlik çözme hazırlandı. Bilgisayar yeniden başlatıldığında sistem çözülmüş açılacak; işiniz bitip yeniden başlattığınızda koruma otomatik olarak tekrar etkinleştirilecektir.",
+            LocalizationService.Instance["OpOneTimeThawReady"],
             RequiresRestart: true);
     }
 
@@ -63,11 +64,11 @@ public sealed class MaintenanceService
         {
             await ProcessRunner.RunAsync("schtasks.exe", $"/Delete /TN \"{MaintenanceStartTaskName}\" /F", 15_000, cancellationToken);
             await ProcessRunner.RunAsync("schtasks.exe", $"/Delete /TN \"{MaintenanceEndTaskName}\" /F", 15_000, cancellationToken);
-            return new OperationResult(true, "Zamanlı bakım takvimi kapatıldı ve zamanlanmış görevler kaldırıldı.");
+            return new OperationResult(true, LocalizationService.Instance["OpMaintDisabled"]);
         }
 
         if (!TimeSpan.TryParse(schedule.StartTime, out TimeSpan startTime))
-            return new OperationResult(false, "Başlangıç saati geçersiz. Lütfen SS:DD biçiminde girin (örnek: 17:00).");
+            return new OperationResult(false, LocalizationService.Instance["OpMaintInvalidTime"]);
 
         int durationMinutes = Math.Clamp(schedule.DurationMinutes, 15, 360);
         TimeSpan endTime = startTime.Add(TimeSpan.FromMinutes(durationMinutes));
@@ -88,12 +89,12 @@ public sealed class MaintenanceService
         {
             return new OperationResult(
                 true,
-                $"Bakım takvimi kaydedildi: Her {GetTurkishDayName(schedule.DayOfWeek)} {startStr} - {endStr} arası otomatik bakım ve yeniden dondurma yapılacak.");
+                LocalizationService.Instance.Format("OpMaintSaved", schedule.DayOfWeek, startStr, endStr));
         }
 
         return new OperationResult(
             false,
-            $"Bakım görevleri zamanlanamadı (yönetici yetkisi gerekli olabilir): {r1.CombinedOutput} {r2.CombinedOutput}".Trim());
+            LocalizationService.Instance.Format("OpMaintFailed", $"{r1.CombinedOutput} {r2.CombinedOutput}".Trim()));
     }
 
     public static string ToSchtasksDay(DayOfWeek day) => day switch

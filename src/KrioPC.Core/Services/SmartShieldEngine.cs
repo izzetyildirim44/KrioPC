@@ -1,3 +1,4 @@
+using KrioPC.Core.Localization;
 using KrioPC.Core.Models;
 
 namespace KrioPC.Core.Services;
@@ -50,9 +51,10 @@ public sealed class SmartShieldEngine : IProtectionEngine
         long baselineBytes = CalculateDirectorySize(_baselineRoot);
         int baselineMb = (int)(baselineBytes / (1024 * 1024));
 
+        var loc = LocalizationService.Instance;
         var overview = new ProtectionOverview
         {
-            EngineMode = "Akıllı Kalkan (Home / Pro Uyumlu)",
+            EngineMode = loc["EngineModeSmartShield"],
             IsUwfEngine = false,
             IsUwfInstalled = true, // Akıllı Kalkan ek Windows özelliği gerektirmez
             IsFilterEnabledCurrent = settings.SmartShieldEnabled,
@@ -62,7 +64,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
             Exclusions = exclusions,
             Overlay = new OverlayStatus
             {
-                OverlayType = "Disk (Referans)",
+                OverlayType = loc["OverlayTypeDiskRef"],
                 MaxSizeMb = Math.Max(settings.PreferredOverlaySizeMb, Math.Max(512, baselineMb)),
                 ConsumptionMb = baselineMb,
                 AvailableSpaceMb = Math.Max(0, settings.PreferredOverlaySizeMb - baselineMb)
@@ -76,11 +78,12 @@ public sealed class SmartShieldEngine : IProtectionEngine
     {
         return Task.FromResult(new OperationResult(
             true,
-            "Bu bilgisayar Akıllı Kalkan motoruyla çalışmaktadır; ek Windows özelliği kurulumu gerekmez."));
+            LocalizationService.Instance["OpSmartShieldNoUwfNeeded"]));
     }
 
     public async Task<OperationResult> EnableFilterAsync(CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         KrioSettings settings = _settingsService.Load();
         if (settings.SmartShieldProtectedDrives.Count == 0)
         {
@@ -102,7 +105,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
         {
             return new OperationResult(
                 false,
-                $"Temiz referans görüntüsü alınırken hata oluştu: {ex.Message}");
+                loc.Format("OpSmartShieldBaselineErr", ex.Message));
         }
 
         settings.SmartShieldEnabled = true;
@@ -117,14 +120,14 @@ public sealed class SmartShieldEngine : IProtectionEngine
             {
                 return new OperationResult(
                     true,
-                    $"Akıllı Kalkan koruması etkinleştirildi ve referans görüntüsü alındı; ancak başlangıç görevi kurulamadı: {installResult.CombinedOutput}",
+                    loc.Format("OpSmartShieldEnabledTaskWarn", installResult.CombinedOutput),
                     RequiresRestart: false);
             }
         }
 
         return new OperationResult(
             true,
-            "Akıllı Kalkan koruması etkinleştirildi ve temiz referans görüntüsü alındı. Bilgisayar her açıldığında masaüstü gelmeden önce korunan alanlar bu duruma döndürülecektir.",
+            loc["OpSmartShieldEnabled"],
             RequiresRestart: false);
     }
 
@@ -136,7 +139,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
 
         return Task.FromResult(new OperationResult(
             true,
-            "Akıllı Kalkan koruması devre dışı bırakıldı (Bakım modu). Yapacağınız değişiklikler kalıcı olacaktır."));
+            LocalizationService.Instance["OpSmartShieldDisabled"]));
     }
 
     public Task<OperationResult> ProtectDriveAsync(string driveLetter, CancellationToken cancellationToken = default)
@@ -152,7 +155,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
 
         return Task.FromResult(new OperationResult(
             true,
-            $"{normalized} sürücüsü Akıllı Kalkan koruma listesine eklendi."));
+            LocalizationService.Instance.Format("OpSmartShieldDriveAdded", normalized)));
     }
 
     public Task<OperationResult> UnprotectDriveAsync(string driveLetter, CancellationToken cancellationToken = default)
@@ -165,7 +168,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
 
         return Task.FromResult(new OperationResult(
             true,
-            $"{normalized} sürücüsü Akıllı Kalkan koruma listesinden çıkarıldı."));
+            LocalizationService.Instance.Format("OpSmartShieldDriveRemoved", normalized)));
     }
 
     public Task<OperationResult> ConfigureOverlayAsync(string overlayType, int maxSizeMb, CancellationToken cancellationToken = default)
@@ -175,14 +178,14 @@ public sealed class SmartShieldEngine : IProtectionEngine
         settings.PreferredOverlaySizeMb = Math.Clamp(maxSizeMb, 512, 32768);
         _settingsService.Save(settings);
 
-        return Task.FromResult(new OperationResult(true, "Akıllı Kalkan depolama ayarları kaydedildi."));
+        return Task.FromResult(new OperationResult(true, LocalizationService.Instance["OpSmartShieldOverlaySaved"]));
     }
 
     public Task<OperationResult> AddExclusionAsync(string fullPath, CancellationToken cancellationToken = default)
     {
         string cleaned = fullPath.Trim().Trim('"');
         if (string.IsNullOrWhiteSpace(cleaned) || cleaned.Length < 3 || cleaned[1] != ':')
-            return Task.FromResult(new OperationResult(false, "Lütfen geçerli bir dosya veya klasör yolu girin."));
+            return Task.FromResult(new OperationResult(false, LocalizationService.Instance["OpInvalidPath"]));
 
         KrioSettings settings = _settingsService.Load();
         if (!settings.SmartShieldExclusions.Contains(cleaned, StringComparer.OrdinalIgnoreCase))
@@ -191,7 +194,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
             _settingsService.Save(settings);
         }
 
-        return Task.FromResult(new OperationResult(true, $"'{cleaned}' yolu istisna listesine eklendi."));
+        return Task.FromResult(new OperationResult(true, LocalizationService.Instance.Format("OpExclusionAdded", cleaned)));
     }
 
     public Task<OperationResult> RemoveExclusionAsync(string fullPath, CancellationToken cancellationToken = default)
@@ -201,7 +204,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
         settings.SmartShieldExclusions.RemoveAll(p => p.Equals(cleaned, StringComparison.OrdinalIgnoreCase));
         _settingsService.Save(settings);
 
-        return Task.FromResult(new OperationResult(true, $"'{cleaned}' yolu istisna listesinden kaldırıldı."));
+        return Task.FromResult(new OperationResult(true, LocalizationService.Instance.Format("OpExclusionRemoved", cleaned)));
     }
 
     public async Task<OperationResult> RestartComputerAsync(CancellationToken cancellationToken = default)
@@ -209,13 +212,13 @@ public sealed class SmartShieldEngine : IProtectionEngine
         string shutdownPath = Path.Combine(Environment.SystemDirectory, "shutdown.exe");
         ProcessExecutionResult result = await ProcessRunner.RunAsync(
             shutdownPath,
-            "/r /t 3 /c \"KrioPC koruma ayarlarının uygulanması için bilgisayar yeniden başlatılıyor.\"",
+            "/r /t 3 /c \"KrioPC\"",
             15_000,
             cancellationToken);
 
         return result.ExitCode == 0
-            ? new OperationResult(true, "Bilgisayar 3 saniye içinde yeniden başlatılacak.")
-            : new OperationResult(false, $"Yeniden başlatma komutu gönderilemedi: {result.CombinedOutput}");
+            ? new OperationResult(true, LocalizationService.Instance["OpRestartScheduled"])
+            : new OperationResult(false, LocalizationService.Instance.Format("OpRestartFailed", result.CombinedOutput));
     }
 
     /// <summary>

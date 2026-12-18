@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using KrioPC.Core.Localization;
 using KrioPC.Core.Models;
 
 namespace KrioPC.Core.Services;
@@ -20,7 +21,7 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
         WindowsEditionInfo edition = WindowsEditionDetector.DetectCurrent();
         var overview = new ProtectionOverview
         {
-            EngineMode = "UWF Tam Disk Koruması",
+            EngineMode = LocalizationService.Instance["EngineModeUwf"],
             IsUwfEngine = true,
             IsUwfInstalled = File.Exists(UwfMgrPath),
             WindowsCaption = edition.ProductName,
@@ -67,10 +68,9 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
 
     public async Task<OperationResult> EnableUwfFeatureAsync(CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         if (File.Exists(UwfMgrPath))
-        {
-            return new OperationResult(true, "Unified Write Filter (UWF) özelliği sistemde zaten etkin.");
-        }
+            return new OperationResult(true, loc["OpUwfAlreadyEnabled"]);
 
         ProcessExecutionResult result = await ProcessRunner.RunAsync(
             DismPath,
@@ -78,144 +78,138 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
             180_000,
             cancellationToken);
 
-        // DISM çıkış kodu 0 (başarılı) veya 3010 (başarılı, yeniden başlatma gerekli)
         if (result.ExitCode is 0 or 3010)
-        {
-            return new OperationResult(
-                true,
-                "Unified Write Filter (UWF) özelliği başarıyla etkinleştirildi. Özelliğin aktif olması için bilgisayarı yeniden başlatın.",
-                RequiresRestart: true,
-                RawOutput: result.CombinedOutput);
-        }
+            return new OperationResult(true, loc["OpUwfEnabled"], RequiresRestart: true, RawOutput: result.CombinedOutput);
 
-        return new OperationResult(
-            false,
-            "UWF özelliği etkinleştirilemedi. Windows sürümünüzün (Education / Enterprise) bu özelliği desteklediğinden ve uygulamanın yönetici olarak çalıştığından emin olun.",
-            RawOutput: result.CombinedOutput);
+        return new OperationResult(false, loc["OpUwfEnableFailed"], RawOutput: result.CombinedOutput);
     }
 
     public async Task<OperationResult> EnableFilterAsync(CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         if (!File.Exists(UwfMgrPath))
-            return new OperationResult(false, "UWF özelliği kurulu değil. Önce özelliği etkinleştirin.");
+            return new OperationResult(false, loc["OpUwfNotInstalled"]);
 
         ProcessExecutionResult result = await ProcessRunner.RunAsync(UwfMgrPath, "filter enable", 30_000, cancellationToken);
         return result.ExitCode == 0
-            ? new OperationResult(true, "Sistem koruması etkinleştirildi. Değişiklik yeniden başlatma sonrasında geçerli olacaktır.", true, result.CombinedOutput)
-            : new OperationResult(false, $"Koruma etkinleştirilemedi: {result.CombinedOutput}", false, result.CombinedOutput);
+            ? new OperationResult(true, loc["OpUwfFilterEnabled"], true, result.CombinedOutput)
+            : new OperationResult(false, loc.Format("OpUwfFilterEnableFailed", result.CombinedOutput), false, result.CombinedOutput);
     }
 
     public async Task<OperationResult> DisableFilterAsync(CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         if (!File.Exists(UwfMgrPath))
-            return new OperationResult(false, "UWF özelliği kurulu değil.");
+            return new OperationResult(false, loc["OpUwfNotInstalled"]);
 
         ProcessExecutionResult result = await ProcessRunner.RunAsync(UwfMgrPath, "filter disable", 30_000, cancellationToken);
         return result.ExitCode == 0
-            ? new OperationResult(true, "Sistem koruması devre dışı bırakıldı. Değişiklik yeniden başlatma sonrasında geçerli olacaktır.", true, result.CombinedOutput)
-            : new OperationResult(false, $"Koruma devre dışı bırakılamadı: {result.CombinedOutput}", false, result.CombinedOutput);
+            ? new OperationResult(true, loc["OpUwfFilterDisabled"], true, result.CombinedOutput)
+            : new OperationResult(false, loc.Format("OpUwfFilterDisableFailed", result.CombinedOutput), false, result.CombinedOutput);
     }
 
     public async Task<OperationResult> ProtectDriveAsync(string driveLetter, CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         string normalized = NormalizeDriveLetter(driveLetter);
         if (!DriveLetterRegex().IsMatch(normalized))
-            return new OperationResult(false, "Geçersiz sürücü harfi.");
+            return new OperationResult(false, loc["OpInvalidDriveLetter"]);
 
         if (!File.Exists(UwfMgrPath))
-            return new OperationResult(false, "UWF özelliği kurulu değil. Önce üstteki 'UWF Özelliğini Etkinleştir' düğmesine basın.");
+            return new OperationResult(false, loc["OpUwfNotInstalled"]);
 
-        // UWF, genel filtre etkinleştirilmeden sürücü korumaya izin vermez; önce filtreyi etkinleştir.
         await ProcessRunner.RunAsync(UwfMgrPath, "filter enable", 30_000, cancellationToken);
 
         ProcessExecutionResult result = await ProcessRunner.RunAsync(UwfMgrPath, $"volume protect {normalized}", 30_000, cancellationToken);
         if (result.ExitCode == 0)
-            return new OperationResult(true, $"{normalized} sürücüsü koruma kapsamına alındı. Yeniden başlatma sonrasında geçerli olacaktır.", true, result.CombinedOutput);
+            return new OperationResult(true, loc.Format("OpUwfDriveProtected", normalized), true, result.CombinedOutput);
 
         string detail = string.IsNullOrWhiteSpace(result.CombinedOutput)
-            ? $"Hata kodu: 0x{result.ExitCode:X8} (UWF etkinleştirildikten sonra bilgisayarın bir kez yeniden başlatılmış olması gerekir.)"
+            ? $"0x{result.ExitCode:X8}"
             : result.CombinedOutput;
-        return new OperationResult(false, $"{normalized} sürücüsü korumaya alınamadı: {detail}", false, detail);
+        return new OperationResult(false, loc.Format("OpUwfDriveProtectFailed", normalized, detail), false, detail);
     }
 
     public async Task<OperationResult> UnprotectDriveAsync(string driveLetter, CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         string normalized = NormalizeDriveLetter(driveLetter);
         if (!DriveLetterRegex().IsMatch(normalized))
-            return new OperationResult(false, "Geçersiz sürücü harfi.");
+            return new OperationResult(false, loc["OpInvalidDriveLetter"]);
 
         if (!File.Exists(UwfMgrPath))
-            return new OperationResult(false, "UWF özelliği kurulu değil.");
+            return new OperationResult(false, loc["OpUwfNotInstalled"]);
 
         ProcessExecutionResult result = await ProcessRunner.RunAsync(UwfMgrPath, $"volume unprotect {normalized}", 30_000, cancellationToken);
         return result.ExitCode == 0
-            ? new OperationResult(true, $"{normalized} sürücüsünün koruması kaldırıldı. Yeniden başlatma sonrasında geçerli olacaktır.", true, result.CombinedOutput)
-            : new OperationResult(false, $"{normalized} sürücüsünün koruması kaldırılamadı: {result.CombinedOutput}", false, result.CombinedOutput);
+            ? new OperationResult(true, loc.Format("OpUwfDriveUnprotected", normalized), true, result.CombinedOutput)
+            : new OperationResult(false, loc.Format("OpUwfDriveUnprotectFailed", normalized, result.CombinedOutput), false, result.CombinedOutput);
     }
 
     public async Task<OperationResult> ConfigureOverlayAsync(string overlayType, int maxSizeMb, CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         if (!File.Exists(UwfMgrPath))
-            return new OperationResult(false, "UWF özelliği kurulu değil.");
+            return new OperationResult(false, loc["OpUwfNotInstalled"]);
 
         string normalizedType = overlayType.Equals("Disk", StringComparison.OrdinalIgnoreCase) ? "Disk" : "RAM";
         int clampedSize = Math.Clamp(maxSizeMb, 512, 32768);
 
         ProcessExecutionResult typeRes = await ProcessRunner.RunAsync(UwfMgrPath, $"overlay set-type {normalizedType}", 30_000, cancellationToken);
         if (typeRes.ExitCode != 0)
-            return new OperationResult(false, $"Önbellek türü ayarlanamadı: {typeRes.CombinedOutput}", false, typeRes.CombinedOutput);
+            return new OperationResult(false, loc.Format("OpUwfOverlayFailed", typeRes.CombinedOutput), false, typeRes.CombinedOutput);
 
         ProcessExecutionResult sizeRes = await ProcessRunner.RunAsync(UwfMgrPath, $"overlay set-size {clampedSize}", 30_000, cancellationToken);
         if (sizeRes.ExitCode != 0)
-            return new OperationResult(false, $"Önbellek boyutu ayarlanamadı: {sizeRes.CombinedOutput}", false, sizeRes.CombinedOutput);
+            return new OperationResult(false, loc.Format("OpUwfOverlayFailed", sizeRes.CombinedOutput), false, sizeRes.CombinedOutput);
 
-        return new OperationResult(
-            true,
-            $"Önbellek ayarları güncellendi ({normalizedType}, {clampedSize} MB). Değişiklik yeniden başlatma sonrasında uygulanacaktır.",
-            RequiresRestart: true);
+        return new OperationResult(true, loc.Format("OpUwfOverlayUpdated", normalizedType, clampedSize), RequiresRestart: true);
     }
 
     public async Task<OperationResult> AddExclusionAsync(string fullPath, CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         if (!File.Exists(UwfMgrPath))
-            return new OperationResult(false, "UWF özelliği kurulu değil.");
+            return new OperationResult(false, loc["OpUwfNotInstalled"]);
 
         string cleaned = fullPath.Trim().Trim('"');
         if (string.IsNullOrWhiteSpace(cleaned) || cleaned.Length < 3 || cleaned[1] != ':')
-            return new OperationResult(false, "Lütfen geçerli bir dosya veya klasör yolu girin (örnek: C:\\OgrenciBelgeleri).");
+            return new OperationResult(false, loc["OpInvalidPath"]);
 
         ProcessExecutionResult result = await ProcessRunner.RunAsync(UwfMgrPath, $"file add-exclusion \"{cleaned}\"", 30_000, cancellationToken);
         return result.ExitCode == 0
-            ? new OperationResult(true, $"'{cleaned}' yolu istisna listesine eklendi. Yeniden başlatma sonrasında geçerli olacaktır.", true, result.CombinedOutput)
-            : new OperationResult(false, $"İstisna eklenemedi: {result.CombinedOutput}", false, result.CombinedOutput);
+            ? new OperationResult(true, loc.Format("OpUwfExclAdded", cleaned), true, result.CombinedOutput)
+            : new OperationResult(false, loc.Format("OpUwfExclAddFailed", result.CombinedOutput), false, result.CombinedOutput);
     }
 
     public async Task<OperationResult> RemoveExclusionAsync(string fullPath, CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         if (!File.Exists(UwfMgrPath))
-            return new OperationResult(false, "UWF özelliği kurulu değil.");
+            return new OperationResult(false, loc["OpUwfNotInstalled"]);
 
         string cleaned = fullPath.Trim().Trim('"');
         if (string.IsNullOrWhiteSpace(cleaned))
-            return new OperationResult(false, "Geçersiz istisna yolu.");
+            return new OperationResult(false, loc["OpInvalidPath"]);
 
         ProcessExecutionResult result = await ProcessRunner.RunAsync(UwfMgrPath, $"file remove-exclusion \"{cleaned}\"", 30_000, cancellationToken);
         return result.ExitCode == 0
-            ? new OperationResult(true, $"'{cleaned}' yolu istisna listesinden kaldırıldı. Yeniden başlatma sonrasında geçerli olacaktır.", true, result.CombinedOutput)
-            : new OperationResult(false, $"İstisna kaldırılamadı: {result.CombinedOutput}", false, result.CombinedOutput);
+            ? new OperationResult(true, loc.Format("OpUwfExclRemoved", cleaned), true, result.CombinedOutput)
+            : new OperationResult(false, loc.Format("OpUwfExclRemoveFailed", result.CombinedOutput), false, result.CombinedOutput);
     }
 
     public async Task<OperationResult> RestartComputerAsync(CancellationToken cancellationToken = default)
     {
+        var loc = LocalizationService.Instance;
         ProcessExecutionResult result = await ProcessRunner.RunAsync(
             ShutdownPath,
-            "/r /t 3 /c \"KrioPC koruma ayarlarının uygulanması için bilgisayar yeniden başlatılıyor.\"",
+            "/r /t 3 /c \"KrioPC\"",
             15_000,
             cancellationToken);
 
         return result.ExitCode == 0
-            ? new OperationResult(true, "Bilgisayar 3 saniye içinde yeniden başlatılacak.")
-            : new OperationResult(false, $"Yeniden başlatma komutu gönderilemedi: {result.CombinedOutput}");
+            ? new OperationResult(true, loc["OpRestartScheduled"])
+            : new OperationResult(false, loc.Format("OpRestartFailed", result.CombinedOutput));
     }
 
     private static List<DriveProtectionInfo> EnumerateFixedDrives()

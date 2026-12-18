@@ -59,9 +59,10 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             WriteCrashLog("UI", args.Exception);
+            var loc = LocalizationService.Instance;
             MessageBox.Show(
-                $"Beklenmeyen bir hata oluştu:\n{args.Exception.Message}\n\nAyrıntılar C:\\ProgramData\\KrioPC\\app-error.log dosyasına kaydedildi.",
-                "KrioPC — Hata",
+                loc.Format("MsgUnexpectedCrash", args.Exception.Message),
+                loc["MsgTitleError"],
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             args.Handled = true;
