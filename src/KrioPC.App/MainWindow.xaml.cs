@@ -837,25 +837,42 @@ public partial class MainWindow : Window
             return;
         }
 
-        string host = raw;
-        int port = NetworkDefaults.AgentHttpPort;
-        if (raw.Contains(':'))
+        IReadOnlyList<HostEndpoint> endpoints;
+        try
         {
-            string[] parts = raw.Split(':', 2);
-            host = parts[0].Trim();
-            if (int.TryParse(parts[1].Trim(), out int parsedPort))
-                port = parsedPort;
+            endpoints = IpRangeParser.Parse(raw, NetworkDefaults.AgentHttpPort);
+        }
+        catch (ArgumentException ex)
+        {
+            MessageBox.Show(ex.Message, "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
 
-        AddHostToList(host, port);
-        ManualHostTextBox.Clear();
+        if (endpoints.Count == 0)
+        {
+            MessageBox.Show(LocalizationService.Instance["MsgEnterIpOrHost"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
 
         KrioSettings settings = _settingsService.Load();
-        if (!settings.SavedLabHosts.Any(h => h.Equals(host, StringComparison.OrdinalIgnoreCase)))
+        bool settingsChanged = false;
+
+        foreach (HostEndpoint ep in endpoints)
         {
-            settings.SavedLabHosts.Add(host);
-            _settingsService.Save(settings);
+            AddHostToList(ep.Host, ep.Port);
+            string savedEntry = ep.Port == NetworkDefaults.AgentHttpPort ? ep.Host : $"{ep.Host}:{ep.Port}";
+            if (!settings.SavedLabHosts.Any(h => h.Equals(savedEntry, StringComparison.OrdinalIgnoreCase)))
+            {
+                settings.SavedLabHosts.Add(savedEntry);
+                settingsChanged = true;
+            }
         }
+
+        if (settingsChanged)
+            _settingsService.Save(settings);
+
+        ManualHostTextBox.Clear();
+        FooterStatusText.Text = $"{endpoints.Count} adres listeye eklendi.";
 
         if (!string.IsNullOrWhiteSpace(LanSecretBox.Password))
         {

@@ -1,9 +1,9 @@
 {
-    "version":  "1.0.2",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.0.2.exe",
-    "sha256":  "b8dbfcaf0b4f3e6a954ced90bbdede52956be92ae16d92a318e9303357f474b9",
-    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.0.2.zip",
-    "patchSha256":  "d2116e519096993dd85863575004cc01f1fd685d65499dec9c14e56a2e393db4",
-    "releaseNotes":  "Otomatik güncelleme tamamlandıktan sonra uygulama kendini kapatıp yeni sürümle (ve açıksa LAN servisiyle birlikte) otomatik yeniden başlatır.",
-    "publishedAt":  "2026-12-18T12:57:00Z"
+  "version": "1.0.3",
+  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.0.3.exe",
+  "sha256": "a6be6b52210a2d37e14c0bc8dd275fd1cf858047e02105c03cc52521875a4ce4",
+  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.0.3.zip",
+  "patchSha256": "0cfed6195b6125c7de911decdc915e55d2b708d83bf87966d52e7a523c374332",
+  "releaseNotes": "Sınıf Yönetimi (LAN) sekmesine tek seferde toplu IP ve IP aralığı girişi eklendi (192.168.1.10-30, 192.168.1.10-192.168.1.30, 192.168.1.0/24 ve virgülle ayrılmış çoklu listeler). Adım adım görselli Sınıf Yönetimi (LAN) PDF kullanım kılavuzu eklendi.",
+  "publishedAt": "2026-12-18T16:24:00Z"
 }
