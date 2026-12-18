@@ -1,9 +1,9 @@
 {
-  "version": "1.2.5",
-  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.5.exe",
-  "sha256": "c3b38446073174a7ce0e05ea68f50607a0bcf15810c5ecc74285e060e7a23a98",
-  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.5.zip",
-  "patchSha256": "fd3bb33dfc81a0ce19cf5ab83a5ae33628bc31da165b9f1a34a39efeab943947",
-  "releaseNotes": "Ayarlar penceresinde Denetim Günlüğü yanına Kılavuz sekmesi eklendi. 20 Avrupa dilinde görselli KrioPC Başlangıç ve Yönetim Rehberi (PDF) ile KrioPC Sınıf Yönetimi ve Ağ (LAN) Rehberi hem uygulama içinden hem de evrakhane.com.tr/kriopc/ adresinden seçili dile göre indirilebilir.",
-  "publishedAt": "2026-12-18T21:02:00Z"
+  "version": "1.2.6",
+  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.6.exe",
+  "sha256": "d91c8e039b1e86f346bf19a09eee0fae0384f3776ad9294e2d28e1a75336cecc",
+  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.6.zip",
+  "patchSha256": "69b27b99e542977109b00f1270510b6aacd7f83df04bf579560dddd30eec049f",
+  "releaseNotes": "KrioPC Sınıf Yönetimi ve Ağ (LAN) Rehberi de 20 Avrupa dilinin tamamında PDF olarak üretildi. Hem web sayfasında hem de Ayarlar → Kılavuz sekmesinde seçili dile göre her iki PDF kılavuzu otomatik olarak o dilde indirilir.",
+  "publishedAt": "2026-12-18T21:16:00Z"
 }

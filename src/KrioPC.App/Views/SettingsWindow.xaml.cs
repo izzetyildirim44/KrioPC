@@ -249,7 +249,8 @@ public partial class SettingsWindow : Window
 
     private void DownloadLanManual_Click(object sender, RoutedEventArgs e)
     {
-        OpenUrl("https://evrakhane.com.tr/kriopc/KrioPC_Sinif_Yonetimi_LAN_Kilavuzu.pdf");
+        string code = LocalizationService.Instance.CurrentLanguage.ToLowerInvariant();
+        OpenUrl($"https://evrakhane.com.tr/kriopc/manuals/KrioPC_LAN_Guide_{code}.pdf");
     }
 
     private static void OpenUrl(string url)
