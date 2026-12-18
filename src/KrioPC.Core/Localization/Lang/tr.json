@@ -406,5 +406,13 @@
   "ProtectionListExclusionsHeader": "Hariç Tutulan Klasörler:",
   "ProtectionListEmpty": "(Henüz eklenmedi)",
   "ProtectionListStatusActive": "Durum: Koruma AKTİF (Dondurulmuş)",
-  "ProtectionListStatusPending": "Durum: Liste hazır — etkinleştirmek için üstten Korumayı Etkinleştir (Dondur) düğmesine basın."
+  "ProtectionListStatusPending": "Durum: Liste hazır — etkinleştirmek için üstten Korumayı Etkinleştir (Dondur) düğmesine basın.",
+  "SettingsTabManuals": "Kılavuz",
+  "ManualsTabIntro": "Seçili dilinize uygun görselli PDF kullanım kılavuzlarını doğrudan indirip yazdırabilirsiniz.",
+  "ManualCompleteTitle": "KrioPC Başlangıç ve Yönetim Rehberi (Tam Kılavuz)",
+  "ManualCompleteDesc": "Tüm 6 ana sekme, ilk kurulum, ayarlar, güncelleme, kaldırma koruması ve sık sorulan soruların adım adım görselli anlatımı.",
+  "ManualLanTitle": "KrioPC Sınıf Yönetimi ve Ağ (LAN) Rehberi",
+  "ManualLanDesc": "Öğretmen bilgisayarından tüm sınıfı ve akıllı tahtaları ağ üzerinden yönetme, toplu IP aralığı ekleme ve sınav modu rehberi.",
+  "ManualDownloadBtn": "PDF İndir",
+  "ManualCurrentLangLabel": "Seçili dil: {0}"
 }

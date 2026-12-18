@@ -581,6 +581,65 @@
                     </Grid>
                 </Border>
             </TabItem>
+
+            <!-- SEKME 4: KILAVUZ (PDF İNDİRME - SEÇİLİ DİLE GÖRE) -->
+            <TabItem Header="{Binding [SettingsTabManuals], Source={x:Static loc:LocalizationService.Instance}}" Style="{StaticResource SettingsTabItemStyle}">
+                <Border Margin="0,12,0,0" Padding="18" Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="{Binding [ManualsTabIntro], Source={x:Static loc:LocalizationService.Instance}}"
+                                       FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14" />
+
+                            <!-- Kılavuz 1: Kapsamlı Başlangıç ve Yönetim Rehberi (20 Dil) -->
+                            <Border Background="#0F172A" BorderBrush="#0284C7" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="{Binding [ManualCompleteTitle], Source={x:Static loc:LocalizationService.Instance}}"
+                                                   FontWeight="Bold" FontSize="14.5" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding [ManualCompleteDesc], Source={x:Static loc:LocalizationService.Instance}}"
+                                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,6" />
+                                        <TextBlock x:Name="ManualSelectedLangText"
+                                                   FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Content="{Binding [ManualDownloadBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                                            Style="{StaticResource PrimaryButton}"
+                                            VerticalAlignment="Center"
+                                            MinWidth="116"
+                                            Click="DownloadCompleteManual_Click" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Kılavuz 2: Sınıf Yönetimi ve Ağ (LAN) Rehberi -->
+                            <Border Background="#0F172A" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="{Binding [ManualLanTitle], Source={x:Static loc:LocalizationService.Instance}}"
+                                                   FontWeight="Bold" FontSize="14.5" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding [ManualLanDesc], Source={x:Static loc:LocalizationService.Instance}}"
+                                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Content="{Binding [ManualDownloadBtn], Source={x:Static loc:LocalizationService.Instance}}"
+                                            Style="{StaticResource SecondaryButton}"
+                                            VerticalAlignment="Center"
+                                            MinWidth="116"
+                                            Click="DownloadLanManual_Click" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </TabItem>
         </TabControl>
 
         <!-- Alt Kapat Düğmesi -->

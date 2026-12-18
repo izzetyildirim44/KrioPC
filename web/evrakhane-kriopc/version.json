@@ -1,9 +1,9 @@
 {
-  "version": "1.2.4",
-  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.4.exe",
-  "sha256": "ff9c9294718acafe4a7b161befb064466995e9651e92e15a196109b2e32e9d7b",
-  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.4.zip",
-  "patchSha256": "80bfa643c5ce5c2ea218c87139c610435a53239505920c4fd3414f47857932a2",
-  "releaseNotes": "Ana ekrandaki 6 sekme başlığı sabit, eşit genişlikli 2x3 modern pill ızgarasına dönüştürüldü; tıklamalarda satır kayması tamamen kaldırıldı.",
-  "publishedAt": "2026-12-18T18:55:00Z"
+  "version": "1.2.5",
+  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.5.exe",
+  "sha256": "c3b38446073174a7ce0e05ea68f50607a0bcf15810c5ecc74285e060e7a23a98",
+  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.5.zip",
+  "patchSha256": "fd3bb33dfc81a0ce19cf5ab83a5ae33628bc31da165b9f1a34a39efeab943947",
+  "releaseNotes": "Ayarlar penceresinde Denetim Günlüğü yanına Kılavuz sekmesi eklendi. 20 Avrupa dilinde görselli KrioPC Başlangıç ve Yönetim Rehberi (PDF) ile KrioPC Sınıf Yönetimi ve Ağ (LAN) Rehberi hem uygulama içinden hem de evrakhane.com.tr/kriopc/ adresinden seçili dile göre indirilebilir.",
+  "publishedAt": "2026-12-18T21:02:00Z"
 }

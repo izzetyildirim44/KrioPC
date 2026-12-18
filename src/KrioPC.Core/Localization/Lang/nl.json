@@ -406,5 +406,13 @@
   "ProtectionListExclusionsHeader": "Excluded Folders:",
   "ProtectionListEmpty": "(None added yet)",
   "ProtectionListStatusActive": "Status: Protection ACTIVE (Frozen)",
-  "ProtectionListStatusPending": "Status: List ready — click Enable Protection (Freeze) at the top to activate."
+  "ProtectionListStatusPending": "Status: List ready — click Enable Protection (Freeze) at the top to activate.",
+  "SettingsTabManuals": "Handleiding",
+  "ManualsTabIntro": "Download and print the illustrated PDF user manuals in your currently selected language.",
+  "ManualCompleteTitle": "KrioPC Complete User & Admin Guide",
+  "ManualCompleteDesc": "Step-by-step illustrated manual covering all 6 main tabs, setup, settings, updates, tamper-proof uninstall, and FAQ.",
+  "ManualLanTitle": "KrioPC Classroom LAN Management Guide",
+  "ManualLanDesc": "Dedicated guide for managing student PCs and smartboards over school LAN, bulk IP ranges, and exam mode.",
+  "ManualDownloadBtn": "PDF downloaden",
+  "ManualCurrentLangLabel": "Selected language: {0}"
 }

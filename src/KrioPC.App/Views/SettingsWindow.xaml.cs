@@ -57,6 +57,7 @@ public partial class SettingsWindow : Window
         RefreshLicenseSummaryUi();
         RefreshTrayStartupUi();
         RefreshAuditLog();
+        RefreshManualLanguageLabel();
     }
 
     private void RefreshLicenseSummaryUi()
@@ -151,6 +152,7 @@ public partial class SettingsWindow : Window
         RefreshLicenseSummaryUi();
         RefreshTrayStartupUi();
         RefreshAuditLog();
+        RefreshManualLanguageLabel();
     }
 
     private void ManageLicenseButton_Click(object sender, RoutedEventArgs e)
@@ -228,6 +230,38 @@ public partial class SettingsWindow : Window
 
         new AuditLogService().Clear();
         RefreshAuditLog();
+    }
+
+    private void RefreshManualLanguageLabel()
+    {
+        var loc = LocalizationService.Instance;
+        string code = loc.CurrentLanguage;
+        string native = LocalizationService.SupportedLanguages
+            .FirstOrDefault(l => l.Code.Equals(code, StringComparison.OrdinalIgnoreCase))?.NativeName ?? code.ToUpperInvariant();
+        ManualSelectedLangText.Text = loc.Format("ManualCurrentLangLabel", $"{native} ({code.ToUpperInvariant()})");
+    }
+
+    private void DownloadCompleteManual_Click(object sender, RoutedEventArgs e)
+    {
+        string code = LocalizationService.Instance.CurrentLanguage.ToLowerInvariant();
+        OpenUrl($"https://evrakhane.com.tr/kriopc/manuals/KrioPC_Complete_Guide_{code}.pdf");
+    }
+
+    private void DownloadLanManual_Click(object sender, RoutedEventArgs e)
+    {
+        OpenUrl("https://evrakhane.com.tr/kriopc/KrioPC_Sinif_Yonetimi_LAN_Kilavuzu.pdf");
+    }
+
+    private static void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
