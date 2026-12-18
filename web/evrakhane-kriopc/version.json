@@ -1,9 +1,9 @@
 {
-    "version":  "0.9.5",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.5.exe",
-    "sha256":  "29f71c46270080e5b947a72321c6f4ed8f91f4363912a50171afb5bc5d67b28b",
-    "patchUrl":  "",
-    "patchSha256":  "",
-    "releaseNotes":  "Türkçe/Unicode kullanıcı adlarında (ör. Öğretmen) güncelleme betiğinin yolu bozması (UTF-8 BOM) hatası giderildi. Yama çalışma klasörü ProgramData\\KrioPC\\Updates altına taşındı ve sessiz güncelleme sonrası otomatik yeniden başlatma eklendi.",
-    "publishedAt":  "2026-12-18T10:00:00Z"
+    "version":  "0.9.6",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v0.9.6.exe",
+    "sha256":  "07107cf0b42409b318e0446fe9141966df417e10315312fadcadd68f1a931abe",
+    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.6.zip",
+    "patchSha256":  "a2c00b71b37628196af5c8e52d0539bfab1202ef3b2967cfed0d25912418731f",
+    "releaseNotes":  "Uygulama kapanmadan arka planda otomatik güncelleme (Windows NTFS .old hot-swap + UWF file commit) eklendi. Yeni sürüm algılandığında kullanıcı onayı gerekmeden ve pencere kapanmadan dosyalar diske kalıcı olarak güncellenir.",
+    "publishedAt":  "2026-12-18T10:15:00Z"
 }

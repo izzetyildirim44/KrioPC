@@ -32,6 +32,8 @@ public partial class MainWindow : Window
     private LanAgentServer? _lanAgentServer;
     private ProtectionOverview? _currentOverview;
     private UpdateManifest? _pendingUpdate;
+    private bool _updateAppliedInBackground;
+    private string? _appliedUpdateVersion;
     private bool _isExplicitExit;
     private bool _hasShownTrayBalloon;
     private bool _isUnlockPromptOpen;
@@ -228,10 +230,31 @@ public partial class MainWindow : Window
         {
             string manifestUrl = _settingsService.Load().UpdateManifestUrl;
             UpdateCheckResult check = await _updateService.CheckForUpdatesAsync(manifestUrl);
-            if (check.Success && check.UpdateAvailable && check.Latest is not null)
+            if (!check.Success || !check.UpdateAvailable || check.Latest is null)
+                return;
+
+            _pendingUpdate = check.Latest;
+            Dispatcher.Invoke(() => ActivateGreenPulseUpdateButton(check.Latest.Version));
+
+            // Yama paketi varsa uygulamayı kapatmadan arka planda otomatik indirip diske kalıcı olarak uygula
+            if (check.Latest.HasPatchPackage)
             {
-                _pendingUpdate = check.Latest;
-                Dispatcher.Invoke(() => ActivateGreenPulseUpdateButton(check.Latest.Version));
+                var (ok, _, msg) = await _updateService.ApplyHotSwapPatchAsync(check.Latest);
+                if (ok)
+                {
+                    _updateAppliedInBackground = true;
+                    _appliedUpdateVersion = check.Latest.Version;
+                    Dispatcher.Invoke(() =>
+                    {
+                        UpdateAvailableButton.Content = $"v{check.Latest.Version} ✓";
+                        UpdateAvailableButton.ToolTip = $"v{check.Latest.Version} arka planda otomatik güncellendi (kapanmadan uygulandı).";
+                        FooterStatusText.Text = msg;
+                        if (!IsVisible)
+                        {
+                            _trayIconService.ShowBalloon("KrioPC", msg);
+                        }
+                    });
+                }
             }
         }
         catch
@@ -307,6 +330,16 @@ public partial class MainWindow : Window
 
     private async Task CheckAndApplyUpdatesAsync()
     {
+        if (_updateAppliedInBackground && !string.IsNullOrWhiteSpace(_appliedUpdateVersion))
+        {
+            MessageBox.Show(
+                $"KrioPC v{_appliedUpdateVersion} uygulama kapanmadan arka planda otomatik olarak güncellendi ve diske kalıcı olarak işlendi.\n\nÇalışmanıza kesintisiz devam edebilirsiniz; bir sonraki açılışta yeni arayüz otomatik olarak yüklenecektir.",
+                "KrioPC — Güncelleme Tamamlandı",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
         UpdateManifest? latest = _pendingUpdate;
         string headerMsg;
 
@@ -339,32 +372,31 @@ public partial class MainWindow : Window
             headerMsg = $"Yeni sürüm mevcut: v{latest.Version}";
         }
 
-        string modeHint = latest.HasPatchPackage
-            ? "Koruma kalkanı aktif olsa bile kurulum sihirbazı açılmadan yalnızca değişen dosyalar kalıcı olarak güncellenip uygulama otomatik yeniden başlatılacaktır."
-            : "Koruma kalkanı aktif olsa bile güncelleme arka planda sessizce ve kalıcı olarak uygulanacaktır.";
-
-        string prompt = $"{headerMsg}\n\nDeğişiklikler:\n{latest.ReleaseNotes}\n\n{modeHint}\n\nŞimdi güncellensin mi?";
-        if (MessageBox.Show(prompt, "KrioPC — Yeni Sürüm Mevcut", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-            return;
-
         var progress = new Progress<double>(pct => FooterStatusText.Text = $"Güncelleme indiriliyor... %{pct:F0}");
 
         if (latest.HasPatchPackage)
         {
-            SetBusy(true, "Yama paketi indiriliyor ve SHA-256 doğrulanıyor...");
-            var (ok, msg, scriptPath) = await _updateService.DownloadAndPreparePatchAsync(latest, progress);
+            SetBusy(true, "Güncelleme uygulama kapanmadan arka planda uygulanıyor...");
+            var (ok, _, msg) = await _updateService.ApplyHotSwapPatchAsync(latest, progress: progress);
             SetBusy(false, msg);
 
-            if (!ok || string.IsNullOrWhiteSpace(scriptPath))
+            if (!ok)
             {
                 MessageBox.Show(msg, "KrioPC — Güncelleme Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
-            UpdateService.LaunchPatchUpdater(scriptPath);
-            ExitApplication();
+            _updateAppliedInBackground = true;
+            _appliedUpdateVersion = latest.Version;
+            UpdateAvailableButton.Content = $"v{latest.Version} ✓";
+            UpdateAvailableButton.ToolTip = msg;
+            MessageBox.Show(msg, "KrioPC — Güncelleme Tamamlandı", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+
+        string prompt = $"{headerMsg}\n\nDeğişiklikler:\n{latest.ReleaseNotes}\n\nKoruma kalkanı aktif olsa bile güncelleme arka planda sessizce ve kalıcı olarak uygulanacaktır.\n\nŞimdi güncellensin mi?";
+        if (MessageBox.Show(prompt, "KrioPC — Yeni Sürüm Mevcut", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
 
         SetBusy(true, "Güncelleme indiriliyor ve SHA-256 doğrulanıyor...");
         var (dlOk, dlMsg, installerPath) = await _updateService.DownloadAndVerifyUpdateAsync(latest, progress);

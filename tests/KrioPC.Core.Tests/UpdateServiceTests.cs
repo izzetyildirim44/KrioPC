@@ -62,6 +62,44 @@ public sealed class UpdateServiceTests : IDisposable
             Directory.Delete(scriptDir, recursive: true);
     }
 
+    [Fact]
+    public async Task ApplyHotSwapPatch_UygulamaKapanmadanEskiDosyayiTasiyipYenisiniKoymali()
+    {
+        string targetDir = Path.Combine(_tempDir, "InstalledApp");
+        string payloadDir = Path.Combine(_tempDir, "HotSwapPayload");
+        Directory.CreateDirectory(targetDir);
+        Directory.CreateDirectory(payloadDir);
+
+        string existingExe = Path.Combine(targetDir, "KrioPC.App.exe");
+        await File.WriteAllTextAsync(existingExe, "old-version-0.9.5");
+        await File.WriteAllTextAsync(Path.Combine(payloadDir, "KrioPC.App.exe"), "new-version-0.9.6");
+
+        string zipPath = Path.Combine(_tempDir, "hotswap.zip");
+        ZipFile.CreateFromDirectory(payloadDir, zipPath);
+        byte[] zipBytes = await File.ReadAllBytesAsync(zipPath);
+        string sha256 = Convert.ToHexString(SHA256.HashData(zipBytes)).ToLowerInvariant();
+
+        using var httpClient = new HttpClient(new StubZipHandler(zipBytes));
+        using var updateService = new UpdateService(httpClient);
+
+        var manifest = new UpdateManifest
+        {
+            Version = "0.9.6",
+            PatchUrl = "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v0.9.6.zip",
+            PatchSha256 = sha256
+        };
+
+        var (ok, count, _) = await updateService.ApplyHotSwapPatchAsync(manifest, targetDir);
+
+        Assert.True(ok);
+        Assert.Equal(1, count);
+        Assert.Equal("new-version-0.9.6", await File.ReadAllTextAsync(existingExe));
+        Assert.True(File.Exists(existingExe + ".old"));
+
+        UpdateService.CleanupOldUpdateArtifacts(targetDir);
+        Assert.False(File.Exists(existingExe + ".old"));
+    }
+
     public void Dispose()
     {
         try

@@ -14,6 +14,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         RegisterGlobalExceptionHandlers();
+        UpdateService.CleanupOldUpdateArtifacts();
         base.OnStartup(e);
 
         bool startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));

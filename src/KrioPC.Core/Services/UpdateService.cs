@@ -236,6 +236,177 @@ public sealed class UpdateService : IDisposable
         return (true, "Yama indirildi ve doğrulandı. Yalnızca değişen dosyalar güncelleniyor...", scriptPath);
     }
 
+    /// <summary>
+    /// Uygulamayı kapatmadan arka planda yama paketini indirir, SHA-256 doğrulaması yapar,
+    /// çalışan .exe dosyalarını Windows NTFS üzerinde ".old" olarak yeniden adlandırıp
+    /// yeni dosyaları doğrudan yerine yazar ve UWF aktifse diske kalıcı işler (uwfmgr file commit).
+    /// </summary>
+    public async Task<(bool Success, int UpdatedFilesCount, string Message)> ApplyHotSwapPatchAsync(
+        UpdateManifest manifest,
+        string? targetDirectory = null,
+        IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!manifest.HasPatchPackage)
+            return (false, 0, "Yama paketi bulunamadı.");
+
+        string dstDir = (targetDirectory ?? AppContext.BaseDirectory).TrimEnd('\\');
+        string safeVersion = manifest.Version.Replace('/', '_').Replace('\\', '_');
+        string workDir = CreatePatchWorkDirectory(safeVersion);
+        string zipPath = Path.Combine(workDir, $"KrioPC_Patch_v{safeVersion}.zip");
+        string extractDir = Path.Combine(workDir, "files");
+        Directory.CreateDirectory(extractDir);
+
+        var (dlOk, dlMsg) = await DownloadFileWithVerificationAsync(
+            manifest.PatchUrl, zipPath, manifest.PatchSha256, progress, cancellationToken);
+        if (!dlOk)
+            return (false, 0, dlMsg);
+
+        try
+        {
+            ZipFile.ExtractToDirectory(zipPath, extractDir, overwriteFiles: true);
+        }
+        catch (Exception ex)
+        {
+            return (false, 0, $"Yama arşivi açılamadı: {ex.Message}");
+        }
+
+        string uwfMgr = Path.Combine(Environment.SystemDirectory, "uwfmgr.exe");
+        bool hasUwf = File.Exists(uwfMgr);
+        int updatedCount = 0;
+
+        WriteUpdateLog($"Otomatik arka plan güncellemesi (hot-swap) başladı: v{safeVersion} -> {dstDir} (UWF: {hasUwf})");
+
+        foreach (string srcFile in Directory.EnumerateFiles(extractDir, "*", SearchOption.AllDirectories))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string relPath = Path.GetRelativePath(extractDir, srcFile);
+            string destFile = Path.Combine(dstDir, relPath);
+            string? destParent = Path.GetDirectoryName(destFile);
+            if (!string.IsNullOrWhiteSpace(destParent))
+                Directory.CreateDirectory(destParent);
+
+            if (File.Exists(destFile) && await FilesHaveSameSha256Async(srcFile, destFile, cancellationToken))
+                continue;
+
+            try
+            {
+                if (File.Exists(destFile))
+                {
+                    // Çalışan .exe dosyası doğrudan üzerine yazılamaz; ancak aynı NTFS biriminde
+                    // .old olarak yeniden adlandırılabilir — böylece uygulama kapanmadan yenisi yerine konur.
+                    string backupPath = $"{destFile}.old";
+                    try
+                    {
+                        if (File.Exists(backupPath))
+                            File.Delete(backupPath);
+                    }
+                    catch
+                    {
+                        backupPath = $"{destFile}.{Guid.NewGuid():N}.old";
+                    }
+
+                    File.Move(destFile, backupPath);
+                }
+
+                File.Copy(srcFile, destFile, overwrite: true);
+                updatedCount++;
+                WriteUpdateLog($"Hot-swap güncellendi: {destFile}");
+
+                if (hasUwf)
+                {
+                    ProcessExecutionResult commitRes = await ProcessRunner.RunAsync(
+                        uwfMgr,
+                        $"file commit \"{destFile}\"",
+                        15_000,
+                        cancellationToken);
+                    WriteUpdateLog($"UWF commit ({relPath}): exit={commitRes.ExitCode} {commitRes.CombinedOutput}");
+                }
+            }
+            catch (Exception ex)
+            {
+                WriteUpdateLog($"Hot-swap hatası ({relPath}): {ex.Message}");
+                return (false, updatedCount, $"Dosya güncellenemedi ({relPath}): {ex.Message}");
+            }
+        }
+
+        try { Directory.Delete(workDir, recursive: true); } catch { /* geçici klasör sonra temizlenir */ }
+
+        string summary = updatedCount > 0
+            ? $"KrioPC v{manifest.Version} uygulama kapanmadan arka planda otomatik güncellendi ({updatedCount} dosya)."
+            : $"KrioPC dosyaları zaten v{manifest.Version} ile güncel.";
+        WriteUpdateLog(summary);
+        return (true, updatedCount, summary);
+    }
+
+    /// <summary>
+    /// Önceki hot-swap güncellemesinden kalan *.old dosyalarını açılışta sessizce temizler.
+    /// </summary>
+    public static void CleanupOldUpdateArtifacts(string? targetDirectory = null)
+    {
+        string dir = (targetDirectory ?? AppContext.BaseDirectory).TrimEnd('\\');
+        if (!Directory.Exists(dir))
+            return;
+
+        try
+        {
+            foreach (string oldFile in Directory.EnumerateFiles(dir, "*.old", SearchOption.TopDirectoryOnly))
+            {
+                try { File.Delete(oldFile); } catch { /* hâlâ kullanımdaysa sonraki açılışta silinir */ }
+            }
+        }
+        catch
+        {
+            // Yok say
+        }
+    }
+
+    private static string CreatePatchWorkDirectory(string safeVersion)
+    {
+        string updatesRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "KrioPC",
+            "Updates");
+        try
+        {
+            Directory.CreateDirectory(updatesRoot);
+            string workDir = Path.Combine(updatesRoot, $"Patch_{safeVersion}_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(workDir);
+            return workDir;
+        }
+        catch
+        {
+            return Path.Combine(Path.GetTempPath(), $"KrioPC_Patch_{safeVersion}_{Guid.NewGuid():N}");
+        }
+    }
+
+    private static async Task<bool> FilesHaveSameSha256Async(string pathA, string pathB, CancellationToken ct)
+    {
+        await using FileStream fsA = File.OpenRead(pathA);
+        await using FileStream fsB = File.OpenRead(pathB);
+        byte[] hashA = await SHA256.HashDataAsync(fsA, ct);
+        byte[] hashB = await SHA256.HashDataAsync(fsB, ct);
+        return hashA.AsSpan().SequenceEqual(hashB);
+    }
+
+    private static void WriteUpdateLog(string message)
+    {
+        try
+        {
+            string logDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "KrioPC");
+            Directory.CreateDirectory(logDir);
+            File.AppendAllText(
+                Path.Combine(logDir, "update.log"),
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Günlük yazılamazsa işlemi engelleme
+        }
+    }
+
     public static void LaunchPatchUpdater(string updaterScriptPath)
     {
         Process.Start(new ProcessStartInfo
