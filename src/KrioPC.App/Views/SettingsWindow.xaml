@@ -531,7 +531,7 @@
             </TabItem>
 
             <!-- SEKME 3: OLAY VE DENETİM GÜNLÜĞÜ -->
-            <TabItem Header="Denetim Günlüğü" Style="{StaticResource SettingsTabItemStyle}">
+            <TabItem Header="{Binding [SettingsTabAudit], Source={x:Static loc:LocalizationService.Instance}}" Style="{StaticResource SettingsTabItemStyle}">
                 <Border Margin="0,12,0,0" Padding="16" Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12">
                     <Grid>
@@ -545,11 +545,11 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Koruma, bakım, USB, internet kilidi ve yerel ağ işlemlerinin tarihli kayıtları (son 200 olay)."
+                            <TextBlock Text="{Binding [AuditDesc], Source={x:Static loc:LocalizationService.Instance}}"
                                        FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
-                                <Button Content="Yenile" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Margin="0,0,6,0" Click="RefreshAuditLog_Click" />
-                                <Button Content="Temizle" Style="{StaticResource DangerButton}" Padding="10,5" FontSize="11.5" Click="ClearAuditLog_Click" />
+                                <Button Content="{Binding [AuditBtnRefresh], Source={x:Static loc:LocalizationService.Instance}}" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Margin="0,0,6,0" Click="RefreshAuditLog_Click" />
+                                <Button Content="{Binding [AuditBtnClear], Source={x:Static loc:LocalizationService.Instance}}" Style="{StaticResource DangerButton}" Padding="10,5" FontSize="11.5" Click="ClearAuditLog_Click" />
                             </StackPanel>
                         </Grid>
 

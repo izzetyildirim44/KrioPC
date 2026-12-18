@@ -8,7 +8,7 @@ using KrioPC.Core.Localization;
 using KrioPC.Core.Models;
 using KrioPC.Core.Security;
 using KrioPC.Core.Services;
-using MessageBox = System.Windows.MessageBox;
+using MessageBox = KrioPC.App.Views.KrioDialog;
 
 namespace KrioPC.App.Views;
 
@@ -223,7 +223,7 @@ public partial class SettingsWindow : Window
 
     private void ClearAuditLog_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("Denetim günlüğündeki tüm kayıtlar temizlensin mi?", "KrioPC", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MessageBox.Show(LocalizationService.Instance["AuditConfirmClear"], "KrioPC", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         new AuditLogService().Clear();

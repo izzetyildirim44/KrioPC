@@ -5,7 +5,7 @@ using KrioPC.App.Views;
 using KrioPC.Core.Localization;
 using KrioPC.Core.Services;
 using Application = System.Windows.Application;
-using MessageBox = System.Windows.MessageBox;
+using MessageBox = KrioPC.App.Views.KrioDialog;
 
 namespace KrioPC.App;
 

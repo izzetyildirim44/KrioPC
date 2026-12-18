@@ -1,7 +1,8 @@
 <Window x:Class="KrioPC.App.Views.LiveScreenGridWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="KrioPC — Canlı Sınıf İzleme"
+        xmlns:loc="clr-namespace:KrioPC.Core.Localization;assembly=KrioPC.Core"
+        Title="{Binding [LiveWinTitle], Source={x:Static loc:LocalizationService.Instance}}"
         Icon="../Assets/kriopc.ico"
         Width="1060"
         Height="700"
@@ -23,12 +24,12 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Canlı Sınıf Ekran Önizleme" FontSize="19" FontWeight="Bold" />
-                <TextBlock x:Name="LiveStatusText" Text="Ekran görüntüleri 5 saniyede bir otomatik yenilenir." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                <TextBlock Text="{Binding [LiveHeaderTitle], Source={x:Static loc:LocalizationService.Instance}}" FontSize="19" FontWeight="Bold" />
+                <TextBlock x:Name="LiveStatusText" Text="{Binding [LiveHeaderSub], Source={x:Static loc:LocalizationService.Instance}}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="PauseToggleButton" Content="Duraklat" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="PauseToggleButton_Click" />
-                <Button Content="Şimdi Yenile" Style="{StaticResource PrimaryButton}" Click="RefreshNowButton_Click" />
+                <Button x:Name="PauseToggleButton" Content="{Binding [LiveBtnPause], Source={x:Static loc:LocalizationService.Instance}}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="PauseToggleButton_Click" />
+                <Button Content="{Binding [LiveBtnRefreshNow], Source={x:Static loc:LocalizationService.Instance}}" Style="{StaticResource PrimaryButton}" Click="RefreshNowButton_Click" />
             </StackPanel>
         </Grid>
 

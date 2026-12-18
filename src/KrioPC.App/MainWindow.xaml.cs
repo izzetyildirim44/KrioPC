@@ -16,7 +16,7 @@ using Microsoft.Win32;
 using Application = System.Windows.Application;
 using Brush = System.Windows.Media.Brush;
 using Button = System.Windows.Controls.Button;
-using MessageBox = System.Windows.MessageBox;
+using MessageBox = KrioPC.App.Views.KrioDialog;
 
 namespace KrioPC.App;
 
@@ -723,10 +723,18 @@ public partial class MainWindow : Window
 
     private void RefreshLabGroupFilterItems(KrioSettings? settings = null)
     {
+        var loc = LocalizationService.Instance;
         settings ??= _settingsService.Load();
         string? prev = LabGroupFilterComboBox.SelectedItem as string;
 
-        var groups = new List<string> { "Tüm Gruplar", "Genel", "Bilişim Lab-1", "Bilişim Lab-2", "Akıllı Tahtalar" };
+        var groups = new List<string>
+        {
+            loc["GroupAll"],
+            loc["GroupGeneral"],
+            loc["GroupLab1"],
+            loc["GroupLab2"],
+            loc["GroupSmartboards"]
+        };
         foreach (string g in settings.SavedLabGroups.Values.Where(v => !string.IsNullOrWhiteSpace(v)))
         {
             if (!groups.Contains(g, StringComparer.OrdinalIgnoreCase))
@@ -734,13 +742,14 @@ public partial class MainWindow : Window
         }
 
         LabGroupFilterComboBox.ItemsSource = groups;
-        LabGroupFilterComboBox.SelectedItem = prev is not null && groups.Contains(prev) ? prev : "Tüm Gruplar";
+        LabGroupFilterComboBox.SelectedItem = prev is not null && groups.Contains(prev) ? prev : loc["GroupAll"];
     }
 
     private List<AgentStatusDto> GetVisibleLanAgents()
     {
+        string allLabel = LocalizationService.Instance["GroupAll"];
         string? selectedGroup = LabGroupFilterComboBox.SelectedItem as string;
-        if (string.IsNullOrWhiteSpace(selectedGroup) || selectedGroup == "Tüm Gruplar")
+        if (string.IsNullOrWhiteSpace(selectedGroup) || selectedGroup == allLabel)
             return _lanAgents.ToList();
 
         return _lanAgents.Where(a => string.Equals(a.GroupName, selectedGroup, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -748,12 +757,13 @@ public partial class MainWindow : Window
 
     private void LabGroupFilterComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        string allLabel = LocalizationService.Instance["GroupAll"];
         string? selectedGroup = LabGroupFilterComboBox.SelectedItem as string;
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(_lanAgents);
         if (view is null)
             return;
 
-        if (string.IsNullOrWhiteSpace(selectedGroup) || selectedGroup == "Tüm Gruplar")
+        if (string.IsNullOrWhiteSpace(selectedGroup) || selectedGroup == allLabel)
             view.Filter = null;
         else
             view.Filter = obj => obj is AgentStatusDto a && string.Equals(a.GroupName, selectedGroup, StringComparison.OrdinalIgnoreCase);
@@ -763,17 +773,18 @@ public partial class MainWindow : Window
 
     private void AssignLabGroupButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         List<AgentStatusDto> selected = LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList();
         if (selected.Count == 0)
         {
-            MessageBox.Show("Gruba atamak için listeden en az bir bilgisayar seçin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(loc["MsgSelectForGroup"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         string? groupName = ShowSimpleTextPrompt(
-            "Laboratuvar / Grup Ata",
-            "Seçili bilgisayarlar için grup adını yazın (ör. Bilişim Lab-1, Akıllı Tahtalar):",
-            "Bilişim Lab-1");
+            loc["PromptGroupTitle"],
+            loc["PromptGroupLabel"],
+            loc["GroupLab1"]);
 
         if (string.IsNullOrWhiteSpace(groupName))
             return;
@@ -790,7 +801,7 @@ public partial class MainWindow : Window
 
         _settingsService.Save(settings);
         RefreshLabGroupFilterItems(settings);
-        FooterStatusText.Text = $"{selected.Count} bilgisayar '{groupName}' grubuna atandı.";
+        FooterStatusText.Text = loc.Format("MsgGroupAssigned", selected.Count, groupName);
     }
 
     private void StartLocalLanAgent(KrioSettings settings)
@@ -947,7 +958,7 @@ public partial class MainWindow : Window
             _settingsService.Save(settings);
 
         ManualHostTextBox.Clear();
-        FooterStatusText.Text = $"{endpoints.Count} adres listeye eklendi.";
+        FooterStatusText.Text = LocalizationService.Instance.Format("MsgAddressesAdded", endpoints.Count);
 
         if (!string.IsNullOrWhiteSpace(LanSecretBox.Password))
         {
@@ -1075,9 +1086,10 @@ public partial class MainWindow : Window
 
     private async void SaveAutoShutdownButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         bool enabled = AutoShutdownEnabledCheckBox.IsChecked == true;
         string timeText = AutoShutdownTimeTextBox.Text.Trim();
-        SetBusy(true, "Otomatik kapatma saati kaydediliyor...");
+        SetBusy(true, loc["BusySavingAutoShutdown"]);
         try
         {
             OperationResult result = await _maintenanceService.SaveAutoShutdownScheduleAsync(enabled, timeText);
@@ -1087,7 +1099,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetBusy(false, $"Otomatik kapatma kaydedilemedi: {ex.Message}");
+            SetBusy(false, loc.Format("MsgUnexpectedOpError", ex.Message));
         }
     }
 
@@ -1103,20 +1115,21 @@ public partial class MainWindow : Window
 
     private async void LanBulkShutdownButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("shutdown", "Seçili bilgisayarlar şimdi kapatılsın mı?");
+        await ExecuteBulkLanCommandAsync("shutdown", LocalizationService.Instance["PromptBulkShutdown"]);
     }
 
     private async void LanBulkOneTimeThawButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("one-time-thaw", "Seçili bilgisayarlar tek seferlik bakım için çözülsün mü? (Sonraki açılışta otomatik tekrar donar.)");
+        await ExecuteBulkLanCommandAsync("one-time-thaw", LocalizationService.Instance["PromptBulkOneTimeThaw"]);
     }
 
     private async void LanWakeAllButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         KrioSettings settings = _settingsService.Load();
         List<AgentStatusDto> targets = LanAgentsListBox.SelectedItems.Count > 0
             ? LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList()
-            : _lanAgents.ToList();
+            : GetVisibleLanAgents();
 
         var macs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (AgentStatusDto t in targets)
@@ -1135,11 +1148,7 @@ public partial class MainWindow : Window
 
         if (macs.Count == 0)
         {
-            MessageBox.Show(
-                "Kayıtlı MAC adresi bulunamadı. Bilgisayarlar açıkken bir kez 'Ağdaki Bilgisayarları Tara' veya 'Durumları Yenile' yaptığınızda MAC adresleri otomatik kaydedilir.",
-                "KrioPC — Wake-on-LAN",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            MessageBox.Show(loc["MsgWolNoMacs"], "KrioPC — Wake-on-LAN", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -1157,43 +1166,41 @@ public partial class MainWindow : Window
             }
         }
 
-        FooterStatusText.Text = $"{sent} bilgisayara Wake-on-LAN açma paketi gönderildi.";
-        MessageBox.Show(
-            $"{sent} bilgisayara ağdan açma (Wake-on-LAN) sinyali gönderildi.",
-            "KrioPC — Wake-on-LAN",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+        string msg = loc.Format("MsgWolSent", sent);
+        FooterStatusText.Text = msg;
+        MessageBox.Show(msg, "KrioPC — Wake-on-LAN", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private async void LanBulkLockScreenButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         string? message = ShowSimpleTextPrompt(
-            "Ekran Kilidi Duyurusu",
-            "Öğrenci ekranlarında gösterilecek mesajı yazın:",
-            "Dikkat! Lütfen öğretmeni dinleyin.");
+            loc["PromptLockTitle"],
+            loc["PromptLockLabel"],
+            loc["PromptLockDefault"]);
 
         if (message is null)
             return;
 
         await ExecuteBulkLanCommandAsync(
             "lock-screen",
-            "Seçili bilgisayarların ekranları kilitlensin mi?",
+            loc["PromptBulkLockScreen"],
             new RemoteCommandRequest { Action = "lock-screen", Message = message });
     }
 
     private async void LanBulkUnlockScreenButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("unlock-screen", "Seçili bilgisayarların ekran kilidi kaldırılsın mı?");
+        await ExecuteBulkLanCommandAsync("unlock-screen", LocalizationService.Instance["PromptBulkUnlockScreen"]);
     }
 
     private async void LanBulkNetLockButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("net-lock", "Sınav Modu: Seçili bilgisayarlarda dış internet erişimi kilitlensin mi? (Yerel ağ bağlantısı açık kalır.)");
+        await ExecuteBulkLanCommandAsync("net-lock", LocalizationService.Instance["PromptBulkNetLock"]);
     }
 
     private async void LanBulkNetUnlockButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExecuteBulkLanCommandAsync("net-unlock", "Seçili bilgisayarlarda internet kilidi kaldırılsın mı?");
+        await ExecuteBulkLanCommandAsync("net-unlock", LocalizationService.Instance["PromptBulkNetUnlock"]);
     }
 
     private void LanLivePreviewButton_Click(object sender, RoutedEventArgs e)
@@ -1224,9 +1231,10 @@ public partial class MainWindow : Window
 
     private async void LanBulkPushFileButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Öğrenci Masaüstlerine Gönderilecek Dosyayı Seçin (En fazla 15 MB)",
+            Title = loc["DialogPushFileTitle"],
             CheckFileExists = true
         };
 
@@ -1236,11 +1244,7 @@ public partial class MainWindow : Window
         var fileInfo = new FileInfo(dialog.FileName);
         if (fileInfo.Length > ClassroomActionService.MaxPushedFileBytes)
         {
-            MessageBox.Show(
-                "Dosya boyutu 15 MB sınırını aşıyor.",
-                "KrioPC",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            MessageBox.Show(loc["MsgFileTooLarge"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -1249,7 +1253,7 @@ public partial class MainWindow : Window
 
         await ExecuteBulkLanCommandAsync(
             "push-file",
-            $"'{fileInfo.Name}' dosyası seçili bilgisayarların Masaüstüne gönderilsin mi?",
+            loc.Format("PromptBulkPushFile", fileInfo.Name),
             new RemoteCommandRequest
             {
                 Action = "push-file",
@@ -1260,6 +1264,7 @@ public partial class MainWindow : Window
 
     private string? ShowSimpleTextPrompt(string title, string label, string defaultValue)
     {
+        var loc = LocalizationService.Instance;
         var promptWin = new Window
         {
             Title = $"KrioPC — {title}",
@@ -1283,8 +1288,8 @@ public partial class MainWindow : Window
         panel.Children.Add(tb);
 
         var btnRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
-        var cancelBtn = new System.Windows.Controls.Button { Content = "İptal", Style = (Style)FindResource("SecondaryButton"), Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
-        var okBtn = new System.Windows.Controls.Button { Content = "Gönder", Style = (Style)FindResource("PrimaryButton"), IsDefault = true };
+        var cancelBtn = new System.Windows.Controls.Button { Content = loc["BtnCancel"], Style = (Style)FindResource("SecondaryButton"), Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
+        var okBtn = new System.Windows.Controls.Button { Content = loc["BtnSend"], Style = (Style)FindResource("PrimaryButton"), IsDefault = true };
         okBtn.Click += (_, _) => { promptWin.DialogResult = true; promptWin.Close(); };
         btnRow.Children.Add(cancelBtn);
         btnRow.Children.Add(okBtn);

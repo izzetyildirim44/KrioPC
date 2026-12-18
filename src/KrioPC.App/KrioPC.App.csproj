@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\kriopc.ico</ApplicationIcon>
     <AssemblyTitle>KrioPC Sistem Koruma</AssemblyTitle>
     <Product>KrioPC</Product>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
   </PropertyGroup>
 
   <ItemGroup>

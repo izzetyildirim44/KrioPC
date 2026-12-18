@@ -1,9 +1,9 @@
 {
-  "version": "1.2.0",
-  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.0.exe",
-  "sha256": "f411ef22bf9d6f95806737f81eb1b3cf8549ad499879813af49e582b799c69af",
-  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.0.zip",
-  "patchSha256": "9e559976ce14bc800f31cc375bad15bbe53ca2a24d9a2c4336c257082a13828b",
-  "releaseNotes": "Sınav Modu İnternet Kilidi (yerel ağı kesmeden yalnızca dış interneti engeller), Laboratuvar/Grup Yönetimi, Canlı Sınıf Ekran Önizleme ızgarası, Okul Çıkışında Otomatik Kapatma zamanlayıcısı ve Ayarlar penceresinde tarihli Olay/Denetim Günlüğü eklendi.",
-  "publishedAt": "2026-12-18T18:13:00Z"
+  "version": "1.2.1",
+  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.1.exe",
+  "sha256": "0267d269d3b5d3c81983755737d16f5e7efd75ec61b1718b8f8d8fd1be713848",
+  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.1.zip",
+  "patchSha256": "7aae416dfc53d559266fa8ea36f90235fa739d2137f0bba577ab64e14b7dbeff",
+  "releaseNotes": "Sınıf Yönetimi (LAN) sadeleştirildi; Canlı İzle, Ekran Kilidi, Dosya Gönderme ve Sınav Modu yeni 'Sınıf Kontrolü ve Sınav' sekmesine taşındı. Tüm yeni düğmeler, pencereler ve uyarı kutusu düğmeleri (OK/Tamam, Yes/Evet, No/Hayır) 20 dilde seçili dile tam uyumlu hâle getirildi.",
+  "publishedAt": "2026-12-18T18:26:00Z"
 }

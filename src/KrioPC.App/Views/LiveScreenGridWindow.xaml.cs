@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using KrioPC.Core.Localization;
 using KrioPC.Core.Network;
 
 namespace KrioPC.App.Views;
@@ -108,7 +109,7 @@ public partial class LiveScreenGridWindow : Window
                 }
             }
 
-            LiveStatusText.Text = $"Son yenileme: {DateTime.Now:HH:mm:ss} — {okCount}/{_tiles.Count} bilgisayar görüntüsü alındı.";
+            LiveStatusText.Text = LocalizationService.Instance.Format("LiveStatusUpdated", DateTime.Now.ToString("HH:mm:ss"), okCount, _tiles.Count);
         }
         finally
         {
@@ -146,10 +147,9 @@ public partial class LiveScreenGridWindow : Window
 
     private void PauseToggleButton_Click(object sender, RoutedEventArgs e)
     {
+        var loc = LocalizationService.Instance;
         _isPaused = !_isPaused;
-        PauseToggleButton.Content = _isPaused ? "Devam Et" : "Duraklat";
-        LiveStatusText.Text = _isPaused
-            ? "Otomatik yenileme duraklatıldı."
-            : "Otomatik yenileme aktif (5 sn).";
+        PauseToggleButton.Content = _isPaused ? loc["LiveBtnResume"] : loc["LiveBtnPause"];
+        LiveStatusText.Text = _isPaused ? loc["LiveStatusPaused"] : loc["LiveStatusResumed"];
     }
 }
