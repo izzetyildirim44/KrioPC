@@ -56,6 +56,7 @@ public partial class SettingsWindow : Window
 
         RefreshLicenseSummaryUi();
         RefreshTrayStartupUi();
+        RefreshAuditLog();
     }
 
     private void RefreshLicenseSummaryUi()
@@ -149,6 +150,7 @@ public partial class SettingsWindow : Window
         RefreshUpdateUi();
         RefreshLicenseSummaryUi();
         RefreshTrayStartupUi();
+        RefreshAuditLog();
     }
 
     private void ManageLicenseButton_Click(object sender, RoutedEventArgs e)
@@ -210,6 +212,22 @@ public partial class SettingsWindow : Window
             if (child is Expander exp)
                 exp.IsExpanded = expanded;
         }
+    }
+
+    private void RefreshAuditLog()
+    {
+        AuditLogListBox.ItemsSource = new AuditLogService().ReadRecent(200);
+    }
+
+    private void RefreshAuditLog_Click(object sender, RoutedEventArgs e) => RefreshAuditLog();
+
+    private void ClearAuditLog_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show("Denetim günlüğündeki tüm kayıtlar temizlensin mi?", "KrioPC", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        new AuditLogService().Clear();
+        RefreshAuditLog();
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();

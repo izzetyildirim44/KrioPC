@@ -147,8 +147,11 @@ public sealed class KrioSettings
     public int LanAgentPort { get; set; } = 47470;
     public List<string> SavedLabHosts { get; set; } = [];
     public Dictionary<string, string> SavedLabMacs { get; set; } = [];
+    public Dictionary<string, string> SavedLabGroups { get; set; } = [];
     public bool PendingOneTimeRefreeze { get; set; }
     public MaintenanceSchedule Maintenance { get; set; } = new();
+    public bool AutoShutdownEnabled { get; set; }
+    public string AutoShutdownTime { get; set; } = "17:30";
     public string LanguageCode { get; set; } = "en";
     public string UpdateManifestUrl { get; set; } = "https://evrakhane.com.tr/kriopc/version.json";
     public string? LicenseKey { get; set; }

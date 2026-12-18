@@ -713,10 +713,84 @@ public partial class MainWindow : Window
             AddHostToList(host, settings.LanAgentPort > 0 ? settings.LanAgentPort : NetworkDefaults.AgentHttpPort);
         }
 
+        RefreshLabGroupFilterItems(settings);
+
         if (settings.LanAgentEnabled && !string.IsNullOrWhiteSpace(settings.LanSharedSecret))
         {
             StartLocalLanAgent(settings);
         }
+    }
+
+    private void RefreshLabGroupFilterItems(KrioSettings? settings = null)
+    {
+        settings ??= _settingsService.Load();
+        string? prev = LabGroupFilterComboBox.SelectedItem as string;
+
+        var groups = new List<string> { "Tüm Gruplar", "Genel", "Bilişim Lab-1", "Bilişim Lab-2", "Akıllı Tahtalar" };
+        foreach (string g in settings.SavedLabGroups.Values.Where(v => !string.IsNullOrWhiteSpace(v)))
+        {
+            if (!groups.Contains(g, StringComparer.OrdinalIgnoreCase))
+                groups.Add(g);
+        }
+
+        LabGroupFilterComboBox.ItemsSource = groups;
+        LabGroupFilterComboBox.SelectedItem = prev is not null && groups.Contains(prev) ? prev : "Tüm Gruplar";
+    }
+
+    private List<AgentStatusDto> GetVisibleLanAgents()
+    {
+        string? selectedGroup = LabGroupFilterComboBox.SelectedItem as string;
+        if (string.IsNullOrWhiteSpace(selectedGroup) || selectedGroup == "Tüm Gruplar")
+            return _lanAgents.ToList();
+
+        return _lanAgents.Where(a => string.Equals(a.GroupName, selectedGroup, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    private void LabGroupFilterComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        string? selectedGroup = LabGroupFilterComboBox.SelectedItem as string;
+        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(_lanAgents);
+        if (view is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(selectedGroup) || selectedGroup == "Tüm Gruplar")
+            view.Filter = null;
+        else
+            view.Filter = obj => obj is AgentStatusDto a && string.Equals(a.GroupName, selectedGroup, StringComparison.OrdinalIgnoreCase);
+
+        view.Refresh();
+    }
+
+    private void AssignLabGroupButton_Click(object sender, RoutedEventArgs e)
+    {
+        List<AgentStatusDto> selected = LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList();
+        if (selected.Count == 0)
+        {
+            MessageBox.Show("Gruba atamak için listeden en az bir bilgisayar seçin.", "KrioPC", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        string? groupName = ShowSimpleTextPrompt(
+            "Laboratuvar / Grup Ata",
+            "Seçili bilgisayarlar için grup adını yazın (ör. Bilişim Lab-1, Akıllı Tahtalar):",
+            "Bilişim Lab-1");
+
+        if (string.IsNullOrWhiteSpace(groupName))
+            return;
+
+        KrioSettings settings = _settingsService.Load();
+        foreach (AgentStatusDto item in selected)
+        {
+            item.GroupName = groupName;
+            settings.SavedLabGroups[item.IpAddress] = groupName;
+            int idx = _lanAgents.IndexOf(item);
+            if (idx >= 0)
+                _lanAgents[idx] = item;
+        }
+
+        _settingsService.Save(settings);
+        RefreshLabGroupFilterItems(settings);
+        FooterStatusText.Text = $"{selected.Count} bilgisayar '{groupName}' grubuna atandı.";
     }
 
     private void StartLocalLanAgent(KrioSettings settings)
@@ -917,10 +991,14 @@ public partial class MainWindow : Window
     {
         RefreshUsbUi();
 
-        MaintenanceSchedule sched = _settingsService.Load().Maintenance;
+        KrioSettings settings = _settingsService.Load();
+        MaintenanceSchedule sched = settings.Maintenance;
         MaintenanceEnabledCheckBox.IsChecked = sched.Enabled;
         MaintenanceStartTextBox.Text = sched.StartTime;
         MaintenanceDurationTextBox.Text = sched.DurationMinutes.ToString();
+
+        AutoShutdownEnabledCheckBox.IsChecked = settings.AutoShutdownEnabled;
+        AutoShutdownTimeTextBox.Text = string.IsNullOrWhiteSpace(settings.AutoShutdownTime) ? "17:30" : settings.AutoShutdownTime;
 
         string dayTag = ((int)sched.DayOfWeek).ToString();
         foreach (ComboBoxItem item in MaintenanceDayComboBox.Items)
@@ -993,6 +1071,24 @@ public partial class MainWindow : Window
     private async void LanBulkUsbLockButton_Click(object sender, RoutedEventArgs e)
     {
         await ExecuteBulkLanCommandAsync("usb-lock", LocalizationService.Instance["PromptBulkUsbLock"]);
+    }
+
+    private async void SaveAutoShutdownButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool enabled = AutoShutdownEnabledCheckBox.IsChecked == true;
+        string timeText = AutoShutdownTimeTextBox.Text.Trim();
+        SetBusy(true, "Otomatik kapatma saati kaydediliyor...");
+        try
+        {
+            OperationResult result = await _maintenanceService.SaveAutoShutdownScheduleAsync(enabled, timeText);
+            new AuditLogService().Append("Bakım", "auto-shutdown", Environment.MachineName, result.Success, result.Message);
+            SetBusy(false, result.Message);
+            ShowOperationResult(result);
+        }
+        catch (Exception ex)
+        {
+            SetBusy(false, $"Otomatik kapatma kaydedilemedi: {ex.Message}");
+        }
     }
 
     private async void LanBulkUsbUnlockButton_Click(object sender, RoutedEventArgs e)
@@ -1088,6 +1184,42 @@ public partial class MainWindow : Window
     private async void LanBulkUnlockScreenButton_Click(object sender, RoutedEventArgs e)
     {
         await ExecuteBulkLanCommandAsync("unlock-screen", "Seçili bilgisayarların ekran kilidi kaldırılsın mı?");
+    }
+
+    private async void LanBulkNetLockButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("net-lock", "Sınav Modu: Seçili bilgisayarlarda dış internet erişimi kilitlensin mi? (Yerel ağ bağlantısı açık kalır.)");
+    }
+
+    private async void LanBulkNetUnlockButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ExecuteBulkLanCommandAsync("net-unlock", "Seçili bilgisayarlarda internet kilidi kaldırılsın mı?");
+    }
+
+    private void LanLivePreviewButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureLicensedOrPrompt())
+            return;
+
+        List<AgentStatusDto> targets = LanAgentsListBox.SelectedItems.Count > 0
+            ? LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList()
+            : GetVisibleLanAgents();
+
+        if (targets.Count == 0)
+        {
+            MessageBox.Show(LocalizationService.Instance["MsgLanNoTargets"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        string secret = LanSecretBox.Password.Trim();
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            MessageBox.Show(LocalizationService.Instance["MsgEnterLanKeyForCmd"], "KrioPC", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var win = new LiveScreenGridWindow(_lanConsoleClient, secret, targets) { Owner = this };
+        win.Show();
     }
 
     private async void LanBulkPushFileButton_Click(object sender, RoutedEventArgs e)
@@ -1223,13 +1355,13 @@ public partial class MainWindow : Window
 
     private async Task ExecuteBulkLanCommandAsync(string action, string confirmationPrompt, RemoteCommandRequest? customRequest = null)
     {
-        if (action is not ("disable" or "unlock-screen" or "usb-unlock") && !EnsureLicensedOrPrompt())
+        if (action is not ("disable" or "unlock-screen" or "usb-unlock" or "net-unlock") && !EnsureLicensedOrPrompt())
             return;
 
         var loc = LocalizationService.Instance;
         List<AgentStatusDto> targets = LanAgentsListBox.SelectedItems.Count > 0
             ? LanAgentsListBox.SelectedItems.Cast<AgentStatusDto>().ToList()
-            : _lanAgents.ToList();
+            : GetVisibleLanAgents();
 
         if (targets.Count == 0)
         {
@@ -1274,6 +1406,7 @@ public partial class MainWindow : Window
             }
         }
 
+        new AuditLogService().Append("LAN Toplu", action, $"{targets.Count} PC", successCount > 0, $"{successCount}/{results.Count} başarılı");
         SetBusy(false, loc.Format("StatusBulkDone", successCount, results.Count));
     }
 
@@ -1292,6 +1425,10 @@ public partial class MainWindow : Window
 
     private void UpsertLanAgent(AgentStatusDto incoming)
     {
+        KrioSettings settings = _settingsService.Load();
+        if (settings.SavedLabGroups.TryGetValue(incoming.IpAddress, out string? savedGroup) && !string.IsNullOrWhiteSpace(savedGroup))
+            incoming.GroupName = savedGroup;
+
         AgentStatusDto? existing = _lanAgents.FirstOrDefault(a =>
             a.Endpoint.Equals(incoming.Endpoint, StringComparison.OrdinalIgnoreCase));
 
@@ -1312,7 +1449,6 @@ public partial class MainWindow : Window
         {
             try
             {
-                KrioSettings settings = _settingsService.Load();
                 if (!settings.SavedLabMacs.TryGetValue(incoming.IpAddress, out string? current) ||
                     !string.Equals(current, incoming.MacAddress, StringComparison.OrdinalIgnoreCase))
                 {

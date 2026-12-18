@@ -11,6 +11,7 @@ public sealed class MaintenanceService
     public const string MaintenanceStartTaskName = "KrioPC_Bakim_Baslat";
     public const string MaintenanceEndTaskName = "KrioPC_Bakim_Bitir";
     public const string OneTimeRefreezeTaskName = "KrioPC_TekSeferlik_TekrarDondur";
+    public const string AutoShutdownTaskName = "KrioPC_Otomatik_Kapatma";
 
     private readonly SettingsService _settingsService;
     private readonly string _serviceExePath;
@@ -95,6 +96,37 @@ public sealed class MaintenanceService
         return new OperationResult(
             false,
             LocalizationService.Instance.Format("OpMaintFailed", $"{r1.CombinedOutput} {r2.CombinedOutput}".Trim()));
+    }
+
+    /// <summary>
+    /// Okul çıkış saatinde bilgisayarın her gün otomatik kapanması için Windows görevini kurar/kaldırır.
+    /// </summary>
+    public async Task<OperationResult> SaveAutoShutdownScheduleAsync(
+        bool enabled,
+        string shutdownTimeText,
+        CancellationToken cancellationToken = default)
+    {
+        KrioSettings settings = _settingsService.Load();
+        settings.AutoShutdownEnabled = enabled;
+        settings.AutoShutdownTime = shutdownTimeText.Trim();
+        _settingsService.Save(settings);
+
+        if (!enabled)
+        {
+            await ProcessRunner.RunAsync("schtasks.exe", $"/Delete /TN \"{AutoShutdownTaskName}\" /F", 15_000, cancellationToken);
+            return new OperationResult(true, "Günlük otomatik kapatma görevi kapatıldı.");
+        }
+
+        if (!TimeSpan.TryParse(shutdownTimeText.Trim(), out TimeSpan ts))
+            return new OperationResult(false, "Geçersiz saat biçimi. Lütfen SS:DD biçiminde girin (ör. 17:30).");
+
+        string timeStr = $"{ts.Hours:D2}:{ts.Minutes:D2}";
+        string args = $"/Create /TN \"{AutoShutdownTaskName}\" /TR \"shutdown.exe /s /t 60 /f\" /SC DAILY /ST {timeStr} /RU SYSTEM /RL HIGHEST /F";
+        ProcessExecutionResult res = await ProcessRunner.RunAsync("schtasks.exe", args, 15_000, cancellationToken);
+
+        return res.ExitCode == 0
+            ? new OperationResult(true, $"Günlük otomatik kapatma her gün saat {timeStr} için ayarlandı.")
+            : new OperationResult(false, $"Otomatik kapatma görevi kurulamadı: {res.CombinedOutput}");
     }
 
     public static string ToSchtasksDay(DayOfWeek day) => day switch

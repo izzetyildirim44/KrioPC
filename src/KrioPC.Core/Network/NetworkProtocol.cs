@@ -26,6 +26,8 @@ public sealed class AgentStatusDto
     public bool IsRestartRequired { get; set; }
     public bool IsUsbLocked { get; set; }
     public bool IsScreenLocked { get; set; }
+    public bool IsInternetLocked { get; set; }
+    public string GroupName { get; set; } = "Genel";
     public string OverallStatusText { get; set; } = "Bilinmiyor";
     public List<string> ProtectedDrives { get; set; } = [];
     public DateTime LastSeenUtc { get; set; } = DateTime.UtcNow;
@@ -53,6 +55,7 @@ public sealed class RemoteCommandResponse
     public string Message { get; set; } = string.Empty;
     public bool RequiresRestart { get; set; }
     public AgentStatusDto? Status { get; set; }
+    public string? ScreenshotBase64 { get; set; }
 }
 
 public sealed class DiscoveryBeacon

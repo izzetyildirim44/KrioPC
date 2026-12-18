@@ -529,6 +529,58 @@
                     </Grid>
                 </Border>
             </TabItem>
+
+            <!-- SEKME 3: OLAY VE DENETİM GÜNLÜĞÜ -->
+            <TabItem Header="Denetim Günlüğü" Style="{StaticResource SettingsTabItemStyle}">
+                <Border Margin="0,12,0,0" Padding="16" Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Koruma, bakım, USB, internet kilidi ve yerel ağ işlemlerinin tarihli kayıtları (son 200 olay)."
+                                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                                <Button Content="Yenile" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Margin="0,0,6,0" Click="RefreshAuditLog_Click" />
+                                <Button Content="Temizle" Style="{StaticResource DangerButton}" Padding="10,5" FontSize="11.5" Click="ClearAuditLog_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <ListBox x:Name="AuditLogListBox"
+                                 Grid.Row="1"
+                                 Background="#0F172A"
+                                 BorderBrush="{StaticResource CardBorderBrush}"
+                                 BorderThickness="1"
+                                 Foreground="{StaticResource TextPrimaryBrush}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="4,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="125" />
+                                            <ColumnDefinition Width="85" />
+                                            <ColumnDefinition Width="105" />
+                                            <ColumnDefinition Width="65" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding TimeDisplay}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Category}" FontSize="11" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Action}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{Binding StatusBadge}" FontSize="11" Foreground="#4ADE80" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="4" Text="{Binding Result}" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+            </TabItem>
         </TabControl>
 
         <!-- Alt Kapat Düğmesi -->

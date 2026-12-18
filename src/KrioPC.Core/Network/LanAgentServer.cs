@@ -21,6 +21,7 @@ public sealed class LanAgentServer : IAsyncDisposable
 
     private readonly IProtectionEngine _engine;
     private readonly IUsbStorageService _usbService;
+    private readonly IInternetLockService _internetLockService;
     private readonly IClassroomActionService _classroomService;
     private readonly MaintenanceService _maintenanceService;
     private readonly Func<string> _sharedSecretProvider;
@@ -47,10 +48,12 @@ public sealed class LanAgentServer : IAsyncDisposable
         bool bindLocalhostOnly = false,
         IUsbStorageService? usbService = null,
         IClassroomActionService? classroomService = null,
-        MaintenanceService? maintenanceService = null)
+        MaintenanceService? maintenanceService = null,
+        IInternetLockService? internetLockService = null)
     {
         _engine = engine;
         _usbService = usbService ?? new UsbStorageService();
+        _internetLockService = internetLockService ?? new InternetLockService();
         _classroomService = classroomService ?? new ClassroomActionService();
         _maintenanceService = maintenanceService ?? new MaintenanceService(new SettingsService());
         _sharedSecretProvider = sharedSecretProvider;
@@ -227,6 +230,7 @@ public sealed class LanAgentServer : IAsyncDisposable
         string action = cmd.Action.Trim().ToLowerInvariant();
         Log($"Uzaktan komut alındı: {action} {cmd.TargetDrive}".Trim());
 
+        string? screenshotBase64 = null;
         OperationResult opResult = action switch
         {
             "status" => new OperationResult(true, "Durum başarıyla alındı."),
@@ -238,17 +242,22 @@ public sealed class LanAgentServer : IAsyncDisposable
             "unprotect-drive" => await _engine.UnprotectDriveAsync(cmd.TargetDrive ?? "C:", ct),
             "usb-lock" => _usbService.SetUsbStorageLocked(true),
             "usb-unlock" => _usbService.SetUsbStorageLocked(false),
+            "net-lock" => _internetLockService.SetInternetLocked(true),
+            "net-unlock" => _internetLockService.SetInternetLocked(false),
             "lock-screen" => _classroomService.LockScreen(cmd.Message ?? "Dikkat! Lütfen öğretmeni dinleyin."),
             "unlock-screen" => _classroomService.UnlockScreen(),
             "push-file" => _classroomService.SavePushedFile(cmd.FileName ?? string.Empty, cmd.FileContentBase64 ?? string.Empty),
             "one-time-thaw" => await _maintenanceService.ScheduleOneTimeThawAsync(_engine, ct),
+            "screenshot" => CaptureScreenshotResult(out screenshotBase64),
             _ => new OperationResult(false, $"Bilinmeyen komut: {action}")
         };
 
         ProtectionOverview overview = await _engine.GetOverviewAsync(ct);
         bool usbLocked = _usbService.IsUsbStorageLocked();
         bool screenLocked = _classroomService.IsScreenLocked();
+        bool netLocked = _internetLockService.IsInternetLocked();
         string usbSuffix = usbLocked ? " | USB: Kilitli" : string.Empty;
+        string netSuffix = netLocked ? " | İnternet: Kilitli" : string.Empty;
         string lockSuffix = screenLocked ? " | Ekran: Kilitli" : string.Empty;
 
         var statusDto = new AgentStatusDto
@@ -263,7 +272,8 @@ public sealed class LanAgentServer : IAsyncDisposable
             IsRestartRequired = overview.IsRestartRequired,
             IsUsbLocked = usbLocked,
             IsScreenLocked = screenLocked,
-            OverallStatusText = $"{overview.OverallStatusText}{usbSuffix}{lockSuffix}",
+            IsInternetLocked = netLocked,
+            OverallStatusText = $"{overview.OverallStatusText}{usbSuffix}{netSuffix}{lockSuffix}",
             ProtectedDrives = overview.Drives
                 .Where(d => d.IsProtectedCurrent || d.IsProtectedNextBoot)
                 .Select(d => d.DriveLetter)
@@ -271,13 +281,27 @@ public sealed class LanAgentServer : IAsyncDisposable
             LastSeenUtc = DateTime.UtcNow
         };
 
+        if (action is not ("status" or "screenshot"))
+        {
+            new AuditLogService().Append("LAN Ajanı", action, Environment.MachineName, opResult.Success, opResult.Message);
+        }
+
         return new RemoteCommandResponse
         {
             Success = opResult.Success,
             Message = opResult.Message,
             RequiresRestart = opResult.RequiresRestart,
-            Status = statusDto
+            Status = statusDto,
+            ScreenshotBase64 = screenshotBase64
         };
+    }
+
+    private OperationResult CaptureScreenshotResult(out string? base64)
+    {
+        base64 = _classroomService.CaptureScreenThumbnailBase64(320, 180);
+        return string.IsNullOrWhiteSpace(base64)
+            ? new OperationResult(false, "Ekran görüntüsü alınamadı (aktif masaüstü oturumu yok).")
+            : new OperationResult(true, "Ekran görüntüsü alındı.");
     }
 
     private async Task RunUdpDiscoveryLoopAsync(CancellationToken ct)
