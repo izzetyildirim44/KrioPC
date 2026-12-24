@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.ServiceProcess;
 using KrioPC.Core.Models;
 using KrioPC.Core.Network;
 using KrioPC.Core.Security;
 using KrioPC.Core.Services;
+using Microsoft.Win32;
 
 namespace KrioPC.Service;
 
@@ -25,8 +27,9 @@ internal static class Program
 
         return mode switch
         {
-            "--install" => InstallTask(RestoreTaskName, "--restore", "KrioPC başlangıç geri yükleme görevi kuruldu."),
-            "--uninstall" => UninstallTask(RestoreTaskName, "KrioPC başlangıç geri yükleme görevi kaldırıldı."),
+            "--service" => RunNativeService(),
+            "--install" => InstallSmartShieldProtection(),
+            "--uninstall" => UninstallSmartShieldProtection(),
             "--install-tray" => InstallTrayTask(),
             "--uninstall-tray" => UninstallTask(TrayTaskName, "KrioPC tepsi başlangıç görevi kaldırıldı."),
             "--install-agent" => InstallAgentTask(),
@@ -40,6 +43,78 @@ internal static class Program
             "--maintenance-end" => await RunMaintenanceEndAsync(),
             _ => PrintUsage()
         };
+    }
+
+    private static int RunNativeService()
+    {
+        try
+        {
+            ServiceBase.Run(new KrioPcWindowsService(WriteLog));
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            WriteLog($"Windows servisi çalıştırılamadı: {ex.Message}");
+            return 1;
+        }
+    }
+
+    private static int InstallSmartShieldProtection()
+    {
+        string exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "KrioPC.Service.exe");
+        string svcName = KrioPcWindowsService.NativeServiceName;
+
+        // Kapanışta geri yüklemenin her zaman tetiklenmesi için Windows Hızlı Başlatma'yı (Fast Startup) kapat
+        DisableWindowsFastStartup();
+
+        int queryCode = RunCommand("sc.exe", $"query \"{svcName}\"");
+        int code;
+        if (queryCode == 0)
+        {
+            RunCommand("sc.exe", $"stop \"{svcName}\"");
+            code = RunCommand("sc.exe", $"config \"{svcName}\" binPath= \"\\\"{exePath}\\\" --service\" start= auto DisplayName= \"KrioPC System Protection Service\"");
+        }
+        else
+        {
+            code = RunCommand("sc.exe", $"create \"{svcName}\" binPath= \"\\\"{exePath}\\\" --service\" start= auto DisplayName= \"KrioPC System Protection Service\"");
+        }
+
+        if (code == 0)
+        {
+            RunCommand("sc.exe", $"description \"{svcName}\" \"KrioPC Smart Shield pre-desktop and shutdown restore service.\"");
+            RunCommand("sc.exe", $"start \"{svcName}\"");
+            RunCommand("schtasks.exe", $"/Delete /TN \"{RestoreTaskName}\" /F");
+            WriteLog("KrioPC yerel Windows Hizmeti (KrioPCService) kuruldu ve başlatıldı.");
+            return 0;
+        }
+
+        WriteLog("Yerel Windows hizmeti kurulamadı; yedek zamanlanmış görev kuruluyor.");
+        return InstallTask(RestoreTaskName, "--restore", "KrioPC başlangıç geri yükleme görevi kuruldu.");
+    }
+
+    private static int UninstallSmartShieldProtection()
+    {
+        string svcName = KrioPcWindowsService.NativeServiceName;
+        RunCommand("sc.exe", $"stop \"{svcName}\"");
+        RunCommand("sc.exe", $"delete \"{svcName}\"");
+        UninstallTask(RestoreTaskName, "KrioPC başlangıç geri yükleme görevi kaldırıldı.");
+        WriteLog("KrioPC yerel Windows Hizmeti (KrioPCService) kaldırıldı.");
+        return 0;
+    }
+
+    private static void DisableWindowsFastStartup()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.LocalMachine.OpenSubKey(
+                @"SYSTEM\CurrentControlSet\Control\Session Manager\Power",
+                writable: true);
+            key?.SetValue("HiberbootEnabled", 0, RegistryValueKind.DWord);
+        }
+        catch
+        {
+            // Yetki yoksa sessizce devam et
+        }
     }
 
     private static int RunRestore()
@@ -240,9 +315,11 @@ internal static class Program
             RunCommand("schtasks.exe", $"/Delete /TN \"{task}\" /F");
         }
 
+        RunCommand("sc.exe", $"stop \"{KrioPcWindowsService.NativeServiceName}\"");
+        RunCommand("sc.exe", $"delete \"{KrioPcWindowsService.NativeServiceName}\"");
         RunCommand("netsh.exe", "advfirewall firewall delete rule name=\"KrioPC Yerel Ağ Ajanı (TCP)\"");
         RunCommand("netsh.exe", "advfirewall firewall delete rule name=\"KrioPC Ağ Keşfi (UDP)\"");
-        WriteLog("Tüm KrioPC zamanlanmış görevleri ve güvenlik duvarı kuralları kaldırıldı.");
+        WriteLog("Tüm KrioPC servisleri, zamanlanmış görevleri ve güvenlik duvarı kuralları kaldırıldı.");
         return 0;
     }
 

@@ -8,8 +8,12 @@
     <LangVersion>latest</LangVersion>
     <AssemblyTitle>KrioPC Akıllı Kalkan Servisi</AssemblyTitle>
     <Product>KrioPC</Product>
-    <Version>1.2.6</Version>
+    <Version>1.2.7</Version>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.1" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\KrioPC.Core\KrioPC.Core.csproj" />

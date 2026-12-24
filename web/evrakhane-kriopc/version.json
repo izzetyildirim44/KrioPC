@@ -1,9 +1,9 @@
 {
-  "version": "1.2.6",
-  "downloadUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.6.exe",
-  "sha256": "d91c8e039b1e86f346bf19a09eee0fae0384f3776ad9294e2d28e1a75336cecc",
-  "patchUrl": "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.6.zip",
-  "patchSha256": "69b27b99e542977109b00f1270510b6aacd7f83df04bf579560dddd30eec049f",
-  "releaseNotes": "KrioPC Sınıf Yönetimi ve Ağ (LAN) Rehberi de 20 Avrupa dilinin tamamında PDF olarak üretildi. Hem web sayfasında hem de Ayarlar → Kılavuz sekmesinde seçili dile göre her iki PDF kılavuzu otomatik olarak o dilde indirilir.",
-  "publishedAt": "2026-12-18T21:16:00Z"
+    "version":  "1.2.7",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.7.exe",
+    "sha256":  "1442af0b482d34c5628ffceb0d5306e35dfedcf4e9c40d935275e22f4c153906",
+    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.7.zip",
+    "patchSha256":  "4686a283f4602e94d6f66ab3f43861a19adf1c8a4be368c376e1bc1ac15005e0",
+    "releaseNotes":  "Akıllı Kalkan geri yüklemesi yerel Windows Hizmeti (KrioPCService) mimarisine taşındı: kapanış/yeniden başlatma sırasında (OnShutdown) ve elektrik kesintisinde Session 0 erken açılışta (OnStart — masaüstü gelmeden) kullanıcı görmeden geri yükleme yapılır; Windows Hızlı Başlatma otomatik kapatılır.",
+    "publishedAt":  "2026-12-24T08:15:00Z"
 }

@@ -1,8 +1,8 @@
-; KrioPC v1.2.6 Çoklu Dil (Avrupa Dilleri) Kurulum ve Kaldırma Sihirbazı (Inno Setup 6)
+; KrioPC v1.2.7 Çoklu Dil (Avrupa Dilleri) Kurulum ve Kaldırma Sihirbazı (Inno Setup 6)
 ; KrioPC Windows Program Ekle/Kaldır listesinde görünmez; yalnızca bu kurulum dosyası ve yönetici parolası ile kaldırılabilir.
 
 #define MyAppName "KrioPC"
-#define MyAppVersion "1.2.6"
+#define MyAppVersion "1.2.7"
 #define MyAppPublisher "İzzet Yıldırım"
 #define MyAppURL "https://github.com/izzetyildirim44/KrioPC"
 #define MyAppExeName "KrioPC.App.exe"

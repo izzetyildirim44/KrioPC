@@ -33,7 +33,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="KrioPC" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                     <Border Background="#1E3A5F" CornerRadius="6" Padding="8,2" Margin="10,4,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="v1.2.6" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="v1.2.7" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                     </Border>
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="8,4,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="EngineModeBadgeText" Text="..." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
