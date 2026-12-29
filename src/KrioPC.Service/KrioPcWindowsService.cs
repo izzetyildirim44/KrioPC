@@ -26,12 +26,12 @@ internal sealed class KrioPcWindowsService : ServiceBase
 
     protected override void OnStart(string[] args)
     {
-        ExecuteRestore("Açılış (Session 0)", timeoutMs: 12_000);
+        ExecuteRestore("Açılış (Session 0)", timeoutMs: 20_000);
     }
 
     protected override void OnShutdown()
     {
-        ExecuteRestore("Kapanış (Pre-Reboot)", timeoutMs: 15_000);
+        ExecuteRestore("Kapanış (Pre-Reboot)", timeoutMs: 20_000);
         base.OnShutdown();
     }
 

@@ -1,9 +1,9 @@
 {
-    "version":  "1.2.8",
-    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.8.exe",
-    "sha256":  "f0554d74ec97ba026a15644a91cd9f30496e5e0adb17e89f7119cf6389da1273",
-    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.8.zip",
-    "patchSha256":  "1c2707cbf7224109922b9f8f037c397f465153af3f246fff4b51d2726d0717d8",
-    "releaseNotes":  "Sistem tepsisindeki simgeye çift tıklamayla parola penceresi öne getirilip imleç doğrudan parola kutusuna odaklanır. Hariç Tutulan Klasörler sekmesine başlık, sayaç ve kart görünümlü liste eklendi; UWF sürücülerde mevcut istisnalar koruma açılmadan önce de listelenir.",
-    "publishedAt":  "2026-12-29T10:58:00Z"
+    "version":  "1.2.9",
+    "downloadUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Kurulum_v1.2.9.exe",
+    "sha256":  "248da92f39b013a193c2d1c896516808fa4f010b206de6e44471644f9a405362",
+    "patchUrl":  "https://evrakhane.com.tr/kriopc/KrioPC_Patch_v1.2.9.zip",
+    "patchSha256":  "b84a3acab009818d8fb3bd0d8017f111f74a052825ab3b660192328d5db731f6",
+    "releaseNotes":  "Akilli Kalkan artik tum kullanici profillerinin kayit defteri yiginlarini (NTUSER.DAT, UsrClass.dat), masaustu arka plani/tema onbellegini (Themes), gorev cubugu/Baslat menusu sabitlemelerini ve tum profil klasorlerini tam olarak korur ve yeniden baslatmada eksiksiz geri yukler.",
+    "publishedAt":  "2026-12-29T12:42:51Z"
 }

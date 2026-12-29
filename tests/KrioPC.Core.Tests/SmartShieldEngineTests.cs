@@ -130,6 +130,79 @@ public sealed class SmartShieldEngineTests : IDisposable
         Assert.Empty(Directory.GetFiles(baselineDir, "video.bin", SearchOption.AllDirectories));
     }
 
+    [Fact]
+    public void UserProfileProtection_NtUserVeUsrClassYiginlariniGeriYuklemeliVeLoglariTemizlemeli()
+    {
+        string fakeProfile = Path.Combine(_tempRoot, "FakeUser");
+        string usrClassDir = Path.Combine(fakeProfile, @"AppData\Local\Microsoft\Windows");
+        string baselineDir = Path.Combine(_tempRoot, "BaselineHives");
+        Directory.CreateDirectory(usrClassDir);
+
+        string ntUserPath = Path.Combine(fakeProfile, "NTUSER.DAT");
+        string usrClassPath = Path.Combine(usrClassDir, "UsrClass.dat");
+        File.WriteAllText(ntUserPath, "TEMIZ-NTUSER-HIVE");
+        File.WriteAllText(usrClassPath, "TEMIZ-USRCLASS-HIVE");
+
+        var profileSvc = new UserProfileProtectionService(baselineDir);
+        var fakeEntries = new[] { new UserProfileProtectionService.UserProfileEntry("S-1-5-21-999999999-1001", fakeProfile) };
+
+        int captured = profileSvc.CaptureProfiles(fakeEntries);
+        Assert.Equal(1, captured);
+
+        // Öğrenci değişikliklerini + Windows kayıt defteri işlem günlüklerini simüle et
+        File.WriteAllText(ntUserPath, "DEGISTIRILMIS-ARKA-PLAN-VE-AYARLAR");
+        File.WriteAllText(usrClassPath, "DEGISTIRILMIS-USRCLASS");
+        string log1 = Path.Combine(fakeProfile, "NTUSER.DAT.LOG1");
+        string log2 = Path.Combine(fakeProfile, "NTUSER.DAT.LOG2");
+        string regtrans = Path.Combine(fakeProfile, "NTUSER.DAT{abc}.regtrans-ms");
+        File.WriteAllText(log1, "dirty-log-1");
+        File.WriteAllText(log2, "dirty-log-2");
+        File.WriteAllText(regtrans, "dirty-tx");
+
+        int restored = profileSvc.RestoreAllProfiles([]);
+
+        Assert.True(restored >= 2);
+        Assert.Equal("TEMIZ-NTUSER-HIVE", File.ReadAllText(ntUserPath));
+        Assert.Equal("TEMIZ-USRCLASS-HIVE", File.ReadAllText(usrClassPath));
+        Assert.False(File.Exists(log1));
+        Assert.False(File.Exists(log2));
+        Assert.False(File.Exists(regtrans));
+    }
+
+    [Fact]
+    public void SyncDirectory_GizliVeSaltOkunurTemaDosyalariniGeriYuklemeli()
+    {
+        string themesDir = Path.Combine(_tempRoot, "Themes");
+        string baselineDir = Path.Combine(_tempRoot, "BaselineThemes");
+        string settingsPath = Path.Combine(_tempRoot, "settings_themes.json");
+        Directory.CreateDirectory(themesDir);
+
+        string wallpaperCache = Path.Combine(themesDir, "TranscodedWallpaper");
+        File.WriteAllText(wallpaperCache, "ORIJINAL-DUVAR-KAGIDI-BYTES");
+        File.SetAttributes(wallpaperCache, FileAttributes.Hidden | FileAttributes.ReadOnly);
+
+        var settingsService = new SettingsService(settingsPath);
+        var settings = new KrioSettings
+        {
+            SmartShieldEnabled = true,
+            SmartShieldProtectedFolders = [themesDir]
+        };
+        settingsService.Save(settings);
+
+        var engine = new SmartShieldEngine(settingsService, baselineDir);
+        engine.CaptureBaseline(settings);
+
+        // Öğrenci duvar kağıdını değiştirdi
+        File.SetAttributes(wallpaperCache, FileAttributes.Normal);
+        File.WriteAllText(wallpaperCache, "OGRENCI-YENI-DUVAR-KAGIDI");
+        File.SetAttributes(wallpaperCache, FileAttributes.Hidden | FileAttributes.ReadOnly);
+
+        int restored = engine.RestoreAllFromBaseline();
+
+        Assert.True(restored >= 1);
+        Assert.Equal("ORIJINAL-DUVAR-KAGIDI-BYTES", File.ReadAllText(wallpaperCache));
+    }
+
     public void Dispose()
     {
         try

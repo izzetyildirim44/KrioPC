@@ -25,12 +25,19 @@ public sealed class SmartShieldEngine : IProtectionEngine
 
     private readonly SettingsService _settingsService;
     private readonly string _baselineRoot;
+    private readonly bool _includeSystemUserProfiles;
+    private readonly UserProfileProtectionService _profileService;
 
-    public SmartShieldEngine(SettingsService settingsService, string? customBaselineRoot = null)
+    public SmartShieldEngine(
+        SettingsService settingsService,
+        string? customBaselineRoot = null,
+        bool? includeSystemUserProfiles = null)
     {
         _settingsService = settingsService;
         string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         _baselineRoot = customBaselineRoot ?? Path.Combine(programData, "KrioPC", "Baseline");
+        _includeSystemUserProfiles = includeSystemUserProfiles ?? (customBaselineRoot is null);
+        _profileService = new UserProfileProtectionService(_baselineRoot);
     }
 
     public Task<ProtectionOverview> GetOverviewAsync(CancellationToken cancellationToken = default)
@@ -222,7 +229,9 @@ public sealed class SmartShieldEngine : IProtectionEngine
     }
 
     /// <summary>
-    /// Bilgisayar açılışında KrioPC.Service tarafından çağrılır; korunan klasörleri temiz referansa döndürür.
+    /// Bilgisayar açılışında ve kapanışında KrioPC.Service tarafından çağrılır;
+    /// önce kayıt defteri yığınlarını (NTUSER.DAT, UsrClass.dat) ve duvar kağıdı/tema ayarlarını,
+    /// ardından korunan tüm klasörleri temiz referansa döndürür.
     /// </summary>
     public int RestoreAllFromBaseline(CancellationToken cancellationToken = default)
     {
@@ -232,15 +241,28 @@ public sealed class SmartShieldEngine : IProtectionEngine
 
         int restoredCount = 0;
         List<string> effectiveExclusions = BuildEffectiveExclusions(settings.SmartShieldExclusions);
+
+        // 1. Öncelikli olarak kullanıcı kayıt defteri yığınlarını (masaüstü arka planı, tema, görev çubuğu, Windows ayarları) geri yükle
+        if (_includeSystemUserProfiles)
+        {
+            restoredCount += _profileService.RestoreAllProfiles(effectiveExclusions, cancellationToken);
+        }
+
+        // 2. Korunan klasörleri temiz referansa döndür (öncelikli shell/tema klasörleri listenin başındadır)
         foreach (string folder in settings.SmartShieldProtectedFolders)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!Directory.Exists(folder))
+            if (IsExcluded(folder, effectiveExclusions))
                 continue;
 
             string snapshotDir = GetSnapshotPathFor(folder);
             if (!Directory.Exists(snapshotDir))
                 continue;
+
+            if (!Directory.Exists(folder))
+            {
+                try { Directory.CreateDirectory(folder); } catch { continue; }
+            }
 
             restoredCount += SyncDirectory(snapshotDir, folder, effectiveExclusions, checkSourceForExclusions: false, cancellationToken);
         }
@@ -249,17 +271,24 @@ public sealed class SmartShieldEngine : IProtectionEngine
     }
 
     /// <summary>
-    /// Korunan klasörlerin anlık temiz kopyasını (baseline) oluşturur.
+    /// Korunan klasörlerin ve kullanıcı kayıt defteri yığınlarının anlık temiz kopyasını (baseline) oluşturur.
     /// </summary>
     public void CaptureBaseline(KrioSettings settings, CancellationToken cancellationToken = default)
     {
         Directory.CreateDirectory(_baselineRoot);
         List<string> effectiveExclusions = BuildEffectiveExclusions(settings.SmartShieldExclusions);
 
+        // 1. Tüm gerçek kullanıcı profillerinin NTUSER.DAT, UsrClass.dat ve duvar kağıdı kaynağını yedekle
+        if (_includeSystemUserProfiles)
+        {
+            _profileService.CaptureAllProfiles(cancellationToken);
+        }
+
+        // 2. Korunan klasörleri yedekle
         foreach (string folder in settings.SmartShieldProtectedFolders)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!Directory.Exists(folder))
+            if (!Directory.Exists(folder) || IsExcluded(folder, effectiveExclusions))
                 continue;
 
             string snapshotDir = GetSnapshotPathFor(folder);
@@ -372,6 +401,7 @@ public sealed class SmartShieldEngine : IProtectionEngine
                 {
                     try
                     {
+                        ClearReadOnlyAttributesRecursive(targetSubDir);
                         Directory.Delete(targetSubDir, recursive: true);
                         changes++;
                     }
@@ -406,8 +436,20 @@ public sealed class SmartShieldEngine : IProtectionEngine
                         srcInfo.Length != dstInfo.Length ||
                         srcInfo.LastWriteTimeUtc != dstInfo.LastWriteTimeUtc)
                     {
+                        if (dstInfo.Exists)
+                        {
+                            try { File.SetAttributes(targetFile, FileAttributes.Normal); } catch { /* yok say */ }
+                        }
+
                         File.Copy(sourceFile, targetFile, overwrite: true);
                         File.SetLastWriteTimeUtc(targetFile, srcInfo.LastWriteTimeUtc);
+                        try
+                        {
+                            FileAttributes safeAttrs = srcInfo.Attributes & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReadOnly | FileAttributes.Archive);
+                            if (safeAttrs != 0)
+                                File.SetAttributes(targetFile, safeAttrs);
+                        }
+                        catch { /* yok say */ }
                         changes++;
                     }
                 }
@@ -476,26 +518,62 @@ public sealed class SmartShieldEngine : IProtectionEngine
         return false;
     }
 
-    private static void EnsureDefaultProtectedFolders(KrioSettings settings)
+    private static void ClearReadOnlyAttributesRecursive(string rootDir)
     {
-        if (settings.SmartShieldProtectedFolders.Count > 0)
-            return;
-
-        string[] defaults =
-        [
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
-            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
-        ];
-
-        foreach (string folder in defaults)
+        try
         {
-            if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder) &&
-                !settings.SmartShieldProtectedFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
+            foreach (string file in Directory.EnumerateFiles(rootDir, "*", SafeRecursiveEnumerateOptions))
             {
-                settings.SmartShieldProtectedFolders.Add(folder);
+                try { File.SetAttributes(file, FileAttributes.Normal); } catch { /* yok say */ }
             }
         }
+        catch { /* yok say */ }
+    }
+
+    private void EnsureDefaultProtectedFolders(KrioSettings settings)
+    {
+        if (!_includeSystemUserProfiles)
+        {
+            if (settings.SmartShieldProtectedFolders.Count > 0)
+                return;
+
+            string[] defaults =
+            [
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            ];
+
+            foreach (string folder in defaults)
+            {
+                if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder) &&
+                    !settings.SmartShieldProtectedFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
+                {
+                    settings.SmartShieldProtectedFolders.Add(folder);
+                }
+            }
+            return;
+        }
+
+        // Tüm kullanıcı profillerinin öncelikli shell/tema/masaüstü klasörlerini listenin başına,
+        // standart içerik klasörlerini ve mevcut özel klasörleri devamına yerleştir.
+        var (priorityFolders, standardFolders) = UserProfileProtectionService.GetDefaultSystemProtectedFolders();
+        var merged = new List<string>();
+
+        void AddIfMissing(string path)
+        {
+            if (!string.IsNullOrWhiteSpace(path) && Directory.Exists(path) &&
+                !merged.Contains(path, StringComparer.OrdinalIgnoreCase))
+            {
+                merged.Add(path);
+            }
+        }
+
+        foreach (string p in priorityFolders) AddIfMissing(p);
+        foreach (string existing in settings.SmartShieldProtectedFolders) AddIfMissing(existing);
+        foreach (string s in standardFolders) AddIfMissing(s);
+
+        settings.SmartShieldProtectedFolders = merged;
     }
 
     private static List<DriveProtectionInfo> EnumerateFixedDrives(KrioSettings settings)
