@@ -53,7 +53,11 @@ public sealed partial class TrayIconService : IDisposable
             Visible = true
         };
 
-        _notifyIcon.DoubleClick += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
+        _notifyIcon.MouseDoubleClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left)
+                OpenRequested?.Invoke(this, EventArgs.Empty);
+        };
         UpdateState(TrayVisualState.PendingOrWarning, $"KrioPC — {loc["LoadingStatus"]}");
     }
 

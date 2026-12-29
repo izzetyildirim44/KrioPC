@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using KrioPC.Core.Localization;
 using KrioPC.Core.Security;
 using KrioPC.Core.Services;
@@ -32,13 +33,26 @@ public partial class PasswordWindow : Window
         _initializingLanguage = false;
 
         ApplyLocalization();
-        Loaded += (_, _) =>
+        ContentRendered += (_, _) => FocusPasswordInput();
+    }
+
+    private void FocusPasswordInput()
+    {
+        // Sistem tepsisinden çift tıklamayla açıldığında pencereyi öne getir ve imleci doğrudan parola kutusuna koy
+        Topmost = true;
+        Activate();
+        Topmost = false;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
-            if (_mode == PasswordDialogMode.ChangePassword)
-                CurrentPasswordBox.Focus();
-            else
-                PrimaryPasswordBox.Focus();
-        };
+            Activate();
+            PasswordBox target = _mode == PasswordDialogMode.ChangePassword
+                ? CurrentPasswordBox
+                : PrimaryPasswordBox;
+            FocusManager.SetFocusedElement(this, target);
+            target.Focus();
+            Keyboard.Focus(target);
+        });
     }
 
     private void LanguageComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

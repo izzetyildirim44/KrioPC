@@ -52,8 +52,8 @@ public sealed partial class UwfProtectionEngine : IProtectionEngine
             overview.Overlay.AvailableSpaceMb = UwfOutputParser.ExtractFirstInt(availableResult.StandardOutput);
         }
 
-        // Korunan veya sonraki açılışta korunacak sürücülerin istisnalarını topla
-        foreach (DriveProtectionInfo drive in overview.Drives.Where(d => d.IsProtectedCurrent || d.IsProtectedNextBoot))
+        // Tüm sabit sürücülerin mevcut istisna listesini topla (sürücü henüz dondurulmamış olsa bile listelenir)
+        foreach (DriveProtectionInfo drive in overview.Drives)
         {
             ProcessExecutionResult exclResult = await ProcessRunner.RunAsync(
                 UwfMgrPath, $"file get-exclusions {drive.DriveLetter}", 15_000, cancellationToken);

@@ -222,7 +222,10 @@ public partial class MainWindow : Window
         RestartBanner.Visibility = overview.IsRestartRequired ? Visibility.Visible : Visibility.Collapsed;
 
         DrivesItemsControl.ItemsSource = overview.Drives;
+        ExclusionsListBox.ItemsSource = null;
         ExclusionsListBox.ItemsSource = overview.Exclusions;
+        ExclusionsCountBadge.Text = overview.Exclusions.Count.ToString();
+        ExclusionsEmptyHint.Visibility = overview.Exclusions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         OverlaySummaryText.Text = overview.Overlay.SummaryText;
         OverlayProgressBar.Value = overview.Overlay.UsagePercentage;
